@@ -141,7 +141,9 @@ def qtext(C, kind, q):
         m = C.mind_msg("[character]", "", q, "survey") if kind == "mind" else C.moral_msg("[character]", "", q, "survey", True)
         text = m.split("Question: ", 1)[1].split("\n", 1)[0]
         ends = [ln.split("= ", 1)[1] for ln in m.split("\n") if ln[:4] in ("1 = ", "5 = ")]
-        return {"text": text, "scale": ends}
+        pre = "How capable is [character] of "
+        sub = text[len(pre):].rstrip("?") if kind == "mind" and text.startswith(pre) else text
+        return {"text": text, "scale": ends, "full": m.split("Question: ", 1)[1], "sub": sub[:1].upper() + sub[1:] + ("." if kind == "mind" else "")}
     except Exception:
         return {}
 
