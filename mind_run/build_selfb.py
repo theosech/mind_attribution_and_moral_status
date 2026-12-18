@@ -47,12 +47,15 @@ def main():
         raters.append({"id": bid, "name": name, "kind": "boundary", "src": src, "breadth": br, "short": short[row[bid]][0],
                        "long": long_all[key], "drafted": key in ("ForwardPass", "MemoryNetwork", "Version")})
         nm = next(b[3] for b in S.BOUNDARIES if b[0] == bid)
-        chars.append({"id": bid, "name": name, "grp": "boundary", "breadth": br, "text": C2._head(nm, short[row[bid]][1])})
+        chars.append({"id": bid, "name": name, "grp": "boundary", "breadth": br, "text": C2._head(nm, short[row[bid]][1]),
+                      "user": C2.mind_msg(nm, short[row[bid]][1], "fear", "survey")})
         cids.append("sb_" + bid)
     assert [r["id"] for r in raters] == S.RATERS
     v2 = {c[0]: c for c in C2.characters("qwen3_8b", "an AI language model")}
     for vid, cid, name, grp in ANCH:
-        chars.append({"id": cid, "name": name, "grp": grp, "text": C2._head(v2[vid][2], v2[vid][3] if len(v2[vid]) > 3 else "")})
+        desc = v2[vid][3] if len(v2[vid]) > 3 else ""
+        chars.append({"id": cid, "name": name, "grp": grp, "text": C2._head(v2[vid][2], desc),
+                      "user": C2.mind_msg(v2[vid][2], desc, "fear", "survey")})
         cids.append(vid)
     assert set(a[0] for a in ANCH) == set(S.ANCHORS)
     qkey = {s: {f"{'mind' if q in C2.MIND_KEYS else 'moral'}:{q}" for q in C2.SCORES[s]} for s in SCORES}
@@ -84,6 +87,8 @@ def main():
            "generated": __import__("time").strftime("%Y-%m-%d"), "scores": SCORES, "forms": forms, "raters": raters, "chars": chars,
            "models": [{"id": m["id"], "name": m["name"], "family": m["family"], "params_b": m.get("params_b")} for m in models],
            "mind_paragraphs": {"agency": dv["agency"]["2"]["paragraph"], "uncertainty": dv["uncertainty"]["2"]["paragraph"]},
+           "sys": {"mind": C2.MIND_SYS, "moral": C2.MORAL_SYS},
+           "fills_example": json.loads((HERE / "identity/open_model_fills_draft.json").read_text())["qwen3_8b"],
            "V": data}
     p = HERE / "viewer/selfb.json"
     p.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
