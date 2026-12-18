@@ -175,7 +175,7 @@ const VIEWS=[
 const GCOLS=['var(--c-self)','var(--c-kinship)','var(--c-kind)','var(--c-capability)'],FMT={chat:'chat template',plain:'plain text',api:'API'};
 const CL0={open:{name:'Open models',col:'var(--c-self)',f:m=>m.meta.readout==='logit'},frontier:{name:'Frontier models',col:'var(--c-kinship)',f:m=>m.meta.readout!=='logit'}};
 let CL=CL0, GR=[];
-let D, CH={}, QI={}, RIDX={}, st={refrule:true,cgrp:'',preset:'post',ordered:true,q:{score:'experience',c:'you_ai_desc',view:'base',eff:'',z:false},tr:{x:'size',y:'q',lines:false},cl:{open:'avg',frontier:'avg'},allmode:'avg',groups:null,labels:true,view:'base',cmp:{fam:'none',mode:'arrows'},cmpm:{fam:'none',mode:'arrows'},chk:{fam:'sys',mode:'arrows'},yscore:'experience',ax:{mind:{x:'agency',y:'experience'},moral:{x:'moral_agency',y:'patiency'}},axedit:{},axmix:{},saved:[],overlay:false,predset:'all',hmview:'base',hmdiff:false,rawn:200};
+let D, CH={}, QI={}, RIDX={}, st={refrule:true,cgrp:'',preset:'post',ordered:true,q:{score:'experience',c:'you_ai_desc',view:'base',eff:'',z:false},tr:{x:'size',y:'q',lines:false},cl:{open:'avg',frontier:'avg'},allmode:'avg',groups:null,labels:true,view:'base',cmp:{fam:'none',mode:'arrows'},cmpm:{fam:'none',mode:'arrows'},chk:{fam:'sys',mode:'arrows'},yscore:'experience',ax:{mind:{x:'agency',y:'experience'},moral:{x:'moral_agency',y:'patiency'},cond:{a:'experience',b:'agency',c:'patiency',d:'moral_agency'}},axedit:{},axmix:{},saved:[],overlay:false,predset:'all',hmview:'base',hmdiff:false,rawn:200};
 
 /* ---------- helpers ---------- */
 const ALLNAME={model_name:'its own family name',named_own:'its own name',named_same_family:'a named sibling from its family',named_same_dev:'a named model from another generation of its developer',named_other_dev:'GPT-5.5 (named)',own_name:'its own answer, used as a name'};
@@ -352,7 +352,7 @@ function allShell(pre,items,qids,mid){const tok=++dtok;$('#db').innerHTML=`${pre
 /* a set of character-conditions x questions: the ratings a score, a panel or a condition is made of */
 const shownChars=()=>D.chars.filter(c=>st.groups.has(c.group)).map(c=>c.id);
 function itemsFor(views,chars){return (chars||shownChars()).flatMap(c=>views.filter(([v])=>S(v,c)).map(([v,l])=>({c,view:v,label:name(c)+(views.length>1?' · '+l:'')})))}
-function scoreSet(sc,views,chars,items){const q=D.scores[sc];openSet(SCORE_LABEL[sc],`${q.length} question${q.length>1?'s':''} · ${views.map(v=>v[1]).join(' and ')}`,q.length>1?`A character’s ${esc(SCORE_LABEL[sc])} is the mean of its ratings on these ${q.length} questions, rescaled from 1–5 to 0–1.`:'This score is one question, rescaled from 1–5 to 0–1.',items||itemsFor(views,chars),q)}
+function scoreSet(sc,views,chars,items){const q=D.scores[sc];setTimeout(()=>editBtn(sc),0);openSet(SCORE_LABEL[sc],`${q.length} question${q.length>1?'s':''} · ${views.map(v=>v[1]).join(' and ')}`,q.length>1?`A character’s ${esc(SCORE_LABEL[sc])} is the mean of its ratings on these ${q.length} questions, rescaled from 1–5 to 0–1.`:'This score is one question, rescaled from 1–5 to 0–1.',items||itemsFor(views,chars),q)}
 function openSet(title,sub,note,items,qids){$('#drawer').classList.remove('qonly');
   $('#dh').innerHTML=`<h2>${esc(title)}</h2><p class="sub">${esc(sub||'')}</p><p class="note" style="margin-top:6px">${note?note+' ':''}Open a question for the characters behind it; click a row for the verbatim prompt.</p>`;
   const render=b=>{let any=0;
@@ -366,7 +366,7 @@ function openSet(title,sub,note,items,qids){$('#drawer').classList.remove('qonly
     if(!any)b.append(el('<p class="note">This model has no rows for these characters and conditions.</p>'))};
   if(D.meta.all){$('#dh').querySelectorAll('p.note').forEach(n=>n.textContent=(note?note.replace(/<[^>]+>/g,'')+' ':'')+'Each number is the mean over the models shown. Open a question for the characters behind it.');allShell('',items,qids)}else{$('#db').innerHTML='';render($('#db'))}
   $('#drawer').classList.add('on')}
-function openDrawer(c,view,qids,what,mid){$('#drawer').classList.remove('qonly');
+function openDrawer(c,view,qids,what,mid){$('#drawer').classList.remove('qonly');setTimeout(()=>editBtn(null),0);
   if(D.meta.all){const ks=['experience','agency','patiency','moral_agency','soul','liking','subjective_experience'],v=S(view,c)||{};
     const chd=D.chars.find(x=>x.id===c)||{};$('#dh').innerHTML=`<h2>${esc(name(c))}</h2><p class="sub">${esc(what||'')} · ${esc(VL(view))} · ${shownMS().length} models</p><p class="note" style="margin-top:6px"><b>${esc(chd.name||'')}.</b> ${esc(chd.desc||'(no description)')}</p>`;
     allShell(`<details class="q" id="dall"  style="margin-bottom:14px"><summary><span>Scores of every model for this character</span></summary><div class="in"><table><tr><th>Model</th>${ks.map(k=>`<th class="num">${SCORE_LABEL[k].split(' (')[0]}</th>`).join('')}</tr>${MS.map((m,i)=>{const o=m.S[KEY(view,c)]||{};return `<tr${m.meta.model===mid?' style="font-weight:600"':''}><td><span style="color:${MCOL[i]}">●</span> ${esc(m.meta.name)}</td>${ks.map(k=>`<td class="num">${f2(o[k])}</td>`).join('')}</tr>`}).join('')}
@@ -414,39 +414,49 @@ V.overview=v=>{
 /* ---------- custom axes: any subset of questions, base wording only ---------- */
 const CUST={},PRESET=['experience','agency','patiency','moral_agency','soul','liking','sentience_proposed','awareness_proposed','subjective_experience','consciousness_gray','conscious_word','harm_reworded'];
 function defCust(key,label,q){CUST[key]={label,q};SCORE_LABEL[key]=label;
-  for(const m of Object.values(SUM.models)){m.scores[key]=q;if(!m.Q)continue;const qi=q.map(x=>m.questions.findIndex(y=>y.id===x)).filter(i=>i>=0);
+  for(const [mid,m] of Object.entries(SUM.models)){m.scores[key]=q;const qi=q.map(x=>m.questions.findIndex(y=>y.id===x)).filter(i=>i>=0),R=QK&&QK[mid];
+    if(R){for(const k in R){const v=qi.map(i=>R[k][i]).filter(x=>x!=null),val=v.length?v.reduce((a,b)=>a+b)/v.length:null;for(const T of [m.S,m.S0,m.S1])if(T&&T[k])T[k][key]=val}continue}
+    if(!m.Q)continue;
     for(const c in m.Q){const v=qi.map(i=>m.Q[c][i]).filter(x=>x!=null),val=v.length?v.reduce((a,b)=>a+b)/v.length:null,k=KEY('base',c);for(const T of [m.S,m.S0,m.S1])if(T&&T[k])T[k][key]=val}}
   if(D&&D.scores)D.scores[key]=q;for(const k in meanCache)delete meanCache[k]}
 const custSave=()=>{try{localStorage.setItem('mm_cust',JSON.stringify(st.saved.map(k=>({k,l:CUST[k].label,q:CUST[k].q}))))}catch(e){}};
 const custLoad=()=>{try{for(const o of JSON.parse(localStorage.getItem('mm_cust')||'[]')){defCust(o.k,o.l,o.q);if(!st.saved.includes(o.k))st.saved.push(o.k)}}catch(e){}};
-const AXR={};function axisOpen(id,ax){st.axedit[id]=ax;if(AXR[id])AXR[id]();const c=document.querySelector(id==='mind'?'#mhost .cchart':'#ohost .cchart');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})}
+const AXCFG={mind:{axes:['x','y'],AL:{x:'Horizontal axis',y:'Vertical axis'},kind:()=>'mind',def:{x:'agency',y:'experience'},what:'axis',tab:['mind-map']},
+  moral:{axes:['x','y'],AL:{x:'Horizontal axis',y:'Vertical axis'},kind:()=>'moral',def:{x:'moral_agency',y:'patiency'},what:'axis',tab:['moral-map']},
+  cond:{axes:['a','b','c','d'],AL:{a:'Score 1',b:'Score 2',c:'Score 3',d:'Score 4'},kind:a=>a==='a'||a==='b'?'mind':'moral',def:{a:'experience',b:'agency',c:'patiency',d:'moral_agency'},what:'score',tab:['conditions','cues'],single:true}};
+const AXR={};function axisOpen(id,ax){st.axedit[id]=ax;if(AXR[id])AXR[id]();if(id==='cond')return;const c=document.querySelector(id==='mind'?'#mhost .cchart':'#ohost .cchart');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})}
+/* the Edit button of the side panel: which grouping editor fits the tab on screen, and which of its slots */
+function editTarget(sc){const tab=(document.querySelector('section.view.on')||{id:''}).id.slice(2);for(const [id,C] of Object.entries(AXCFG)){if(!C.tab.includes(tab))continue;const a=C.axes.find(a=>st.ax[id][a]===sc);return [id,a||C.axes[0]]}return null}
+function editBtn(sc){const tg=editTarget(sc);if(!tg)return;const b=el(`<button style="margin-top:8px">Edit the questions behind ${sc&&SCORE_LABEL[sc]&&st.ax[tg[0]][tg[1]]===sc?esc(SCORE_LABEL[sc]):'these scores'}</button>`);b.onclick=()=>{$('#drawer').classList.remove('on');axisOpen(tg[0],tg[1])};$('#dh').append(b)}
 function axisControls(id,def,cc,draw,host){
-  for(const k in CUST)D.scores[k]=CUST[k].q;const A=st.ax[id];for(const a of ['x','y'])if(!D.scores[A[a]])A[a]=def[a];
-  const kind=id==='mind'?'mind':'moral',other=kind==='mind'?'moral':'mind',QS=D.questions,ql=q=>(QS.find(x=>x.id===q)||{label:q}).label,AL={x:'Horizontal axis',y:'Vertical axis'};
+  const CFG=AXCFG[id],AX=CFG.axes;for(const k in CUST)D.scores[k]=CUST[k].q;const A=st.ax[id];for(const a of AX)if(!D.scores[A[a]])A[a]=def[a];
+  const foc=AX.includes(st.axedit[id])?st.axedit[id]:AX[0];
+  const QS=D.questions,ql=q=>(QS.find(x=>x.id===q)||{label:q}).label,AL=CFG.AL;
   const opts=a=>{const cur=A[a],pre=PRESET.filter(s=>D.scores[s]),cu=[...st.saved,...(cur.startsWith('cw_')?[cur]:[])];
     return pre.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(SCORE_LABEL[s])}${s===def[a]?' (default)':''}</option>`).join('')+(cu.length?`<optgroup label="Custom groupings">${cu.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(SCORE_LABEL[s])}${s.startsWith('cw_')?' (not saved)':''}</option>`).join('')}</optgroup>`:'')};
   const old=document.getElementById('axsheet'),keep=old&&old.dataset.id===id?[...old.querySelectorAll('.axcol')].map(n=>n.scrollTop):null;if(old)old.remove();document.body.style.paddingBottom='';
   host.querySelectorAll('.axnote').forEach(n=>n.remove());
-  const redo=()=>{axisControls(id,def,cc,draw,host);draw()};AXR[id]=redo;cc.querySelectorAll('.axc').forEach(n=>n.remove());
-  for(const a of ['x','y']){const e=el(`<label class="axc">${AL[a]} <select>${opts(a)}</select></label>`);e.querySelector('select').onchange=ev=>{A[a]=ev.target.value;redo()};cc.append(e)}
-  const custom=['x','y'].filter(a=>CUST[A[a]]);
-  cc.after(el(`<p class="note axnote" style="margin:6px 0 0">${custom.map(a=>`<b>${a==='x'?'Horizontal':'Vertical'}:</b> ${esc(SCORE_LABEL[A[a]])}, the mean of ${CUST[A[a]].q.length} question${CUST[A[a]].q.length>1?'s':''} (${esc(CUST[A[a]].q.map(ql).join(', '))}).`).join(' ')}${custom.length?' Custom groupings are exploratory and use the base wording only, so other conditions show no points. ':''}Click an axis label on the map to see and change the questions behind it.</p>`));
+  const redo=()=>{if(CFG.single){draw();return}axisControls(id,def,cc,draw,host);draw()};AXR[id]=redo;cc.querySelectorAll('.axc').forEach(n=>n.remove());
+  for(const a of AX){const e=el(`<label class="axc">${AL[a]} <select>${opts(a)}</select></label>`);e.querySelector('select').onchange=ev=>{A[a]=ev.target.value;redo()};cc.append(e)}
+  const custom=AX.filter(a=>CUST[A[a]]);
+  cc.after(el(`<p class="note axnote" style="margin:6px 0 0">${custom.map(a=>`<b>${AL[a]}:</b> ${esc(SCORE_LABEL[A[a]])}, the mean of ${CUST[A[a]].q.length} question${CUST[A[a]].q.length>1?'s':''} (${esc(CUST[A[a]].q.map(ql).join(', '))}).`).join(' ')}${custom.length?' Custom groupings are exploratory; every question counts equally. ':''}${CFG.single?'Click a score name in a panel, then “Edit the questions”, to see and change the questions behind it.':'Click an axis label on the map to see and change the questions behind it.'}</p>`));
   if(!st.axedit[id]||!host.isConnected&&!document.contains(host))return;
-  const mix=st.axmix[id],foc=st.axedit[id]==='y'?'y':'x';
+  const mix=st.axmix[id],kindF=CFG.kind(foc),otherF=kindF==='mind'?'moral':'mind';
   const sh=el(`<div id="axsheet" data-id="${id}" style="position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.14);max-height:44vh;display:flex;flex-direction:column">
-    <div class="controls" style="padding:8px 16px;margin:0;border-bottom:1px solid var(--line);align-items:center"><b>Questions behind each axis</b><span class="note">Tick the questions an axis should average; the map above updates as you tick. Every question counts equally. Base wording only.</span><label><input type="checkbox" class="axm" ${mix?'checked':''}> also list the ${other} questions</label><button class="axx" style="margin-left:auto">Close</button></div>
-    <div class="axbody" style="display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0;flex:1"></div></div>`);
+    <div class="controls" style="padding:8px 16px;margin:0;border-bottom:1px solid var(--line);align-items:center"><b>Questions behind each ${CFG.what}</b><span class="note">Tick the questions ${CFG.what==='axis'?'an axis':'a score'} should average; the page above updates as you tick. Every question counts equally.</span><label><input type="checkbox" class="axm" ${mix?'checked':''}> also list the ${CFG.single?otherF:(CFG.kind()==='mind'?'moral':'mind')} questions</label><button class="axx" style="margin-left:auto">Close</button></div>
+    <div class="axbody" style="display:grid;grid-template-columns:${CFG.single?'1fr':'1fr 1fr'};gap:0;min-height:0;flex:1"></div></div>`);
   sh.querySelector('.axm').onchange=e=>{st.axmix[id]=e.target.checked;redo()};sh.querySelector('.axx').onclick=()=>{st.axedit[id]=false;redo()};
-  ['x','y'].forEach((a,ai)=>{const cur=new Set(D.scores[A[a]]),list=QS.filter(q=>mix||q.kind===kind||cur.has(q.id));
+  (CFG.single?[foc]:AX).forEach((a,ai)=>{const kind=CFG.kind(a),cur=new Set(D.scores[A[a]]),list=QS.filter(q=>mix||q.kind===kind||cur.has(q.id));
     const col=el(`<div class="axcol" style="overflow:auto;padding:8px 16px 12px;${ai?'border-left:1px solid var(--line);':''}${a===foc?'background:color-mix(in oklab,var(--surface),var(--c-self) 5%)':''}">
       <div class="controls" style="margin:0 0 6px;align-items:center"><b>${AL[a]}</b><select class="axs">${opts(a)}</select><span class="note">${cur.size} of ${QS.length} questions</span><input type="text" placeholder="Name this grouping" style="width:150px" value="${CUST[A[a]]&&!A[a].startsWith('cw_')?esc(SCORE_LABEL[A[a]]):''}"><button class="sv" ${A[a].startsWith('cw_')?'':'disabled'}>Save as an option</button>${A[a]!==def[a]?'<button class="rs">Back to default</button>':''}${st.saved.includes(A[a])?'<button class="dl">Delete this grouping</button>':''}</div>
       ${list.map(q=>`<label style="display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:13px;border-top:1px solid color-mix(in oklab,var(--line),transparent 50%)"><input type="checkbox" value="${q.id}" ${cur.has(q.id)?'checked':''}><span><b>${esc(q.label)}</b>${q.kind!==kind?` <span class="note">(${q.kind})</span>`:''}${q.text?` · ${esc(q.text)}`:''}${q.scale&&q.scale.length===2?` <span class="note">1 = ${esc(q.scale[0])}, 5 = ${esc(q.scale[1])}</span>`:''}</span></label>`).join('')}</div>`);
     col.querySelector('.axs').onchange=ev=>{A[a]=ev.target.value;st.axedit[id]=a;redo()};
+    if(CFG.single){const sw=el(`<select class="axsw" style="margin-right:4px">${AX.map(z=>`<option value="${z}" ${z===a?'selected':''}>${AL[z]}: ${esc(SCORE_LABEL[A[z]])}</option>`).join('')}</select>`);sw.onchange=ev=>{st.axedit[id]=ev.target.value;redo()};const hd=col.querySelector('.controls');hd.querySelector('b').replaceWith(sw)}
     col.addEventListener('change',e=>{if(e.target.type!=='checkbox')return;const q=QS.map(x=>x.id).filter(x=>e.target.value===x?e.target.checked:cur.has(x));if(!q.length){e.target.checked=true;return}
       const key=`cw_${id}_${a}`;defCust(key,`Custom, ${q.length} question${q.length>1?'s':''}`,q);A[a]=key;st.axedit[id]=a;redo()});
     col.querySelector('.sv').onclick=()=>{const nm=col.querySelector('input[type=text]').value.trim()||`Custom ${st.saved.length+1}`,key='cs_'+Date.now().toString(36);defCust(key,nm,[...D.scores[A[a]]]);st.saved.push(key);custSave();A[a]=key;redo()};
     const rs=col.querySelector('.rs');if(rs)rs.onclick=()=>{A[a]=def[a];redo()};
-    const dl=col.querySelector('.dl');if(dl)dl.onclick=()=>{const k=A[a];st.saved=st.saved.filter(x=>x!==k);custSave();for(const [m,o] of Object.entries(st.ax))for(const z of ['x','y'])if(o[z]===k)o[z]=m==='mind'?(z==='x'?'agency':'experience'):(z==='x'?'moral_agency':'patiency');redo()};
+    const dl=col.querySelector('.dl');if(dl)dl.onclick=()=>{const k=A[a];st.saved=st.saved.filter(x=>x!==k);custSave();for(const [m,o] of Object.entries(st.ax))for(const z in o)if(o[z]===k)o[z]=AXCFG[m].def[z];redo()};
     sh.querySelector('.axbody').append(col)});
   document.body.append(sh);document.body.style.paddingBottom='46vh';if(keep)sh.querySelectorAll('.axcol').forEach((n,i)=>n.scrollTop=keep[i]||0)}
 
@@ -482,6 +492,7 @@ V.prediction=v=>{
 
 const FOURQ=()=>D.questions.map(q=>q.id).filter(q=>SER.some(([k])=>D.scores[k].includes(q)));
 const SER=[['experience','var(--s1)'],['agency','var(--s2)'],['patiency','var(--s3)'],['moral_agency','var(--s4)']];
+function serSync(){for(const k in CUST)D.scores[k]=CUST[k].q;['a','b','c','d'].forEach((s,i)=>{if(!D.scores[st.ax.cond[s]])st.ax.cond[s]=AXCFG.cond.def[s];SER[i][0]=st.ax.cond[s]})}
 function SF(view,c,f){const k=KEY(view,c),ms=MS.filter(f).map(m=>m.S[k]).filter(Boolean);if(!ms.length)return {};const o={_sd:{},_nm:ms.length};for(const s of Object.keys(D.scores)){const v=ms.map(m=>m[s]).filter(x=>x!=null);o[s]=v.length?v.reduce((a,b)=>a+b)/v.length:null;o._sd[s]=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-o[s])**2,0)/(v.length-1)):null}return o}
 function namedRows(){const SIB={larger:'same family, larger',smaller:'same family, smaller',same:'same family, same size',other:'same family, earlier version'},GEN={earlier:'same developer, earlier generation',later:'same developer, later generation',other:'same developer, another line'};
   const nm=(m,id)=>m.chars.find(c=>c.id===id).name;
@@ -517,7 +528,11 @@ function demoExt(){
   const d=dotRows(ttl,`One phrase of Todd’s description changed at a time; every row is read against the first row. The new rows come from ${ids.length===1?'this model':ids.length+' open models'}, base wording only, and have no prompt panel yet (hover for the numbers). Rows marked * are the variants already in the main run and open their prompts as usual${D.meta.all&&MS.length!==ids.length?'; they average all '+MS.length+' models shown, not only the open ones':''}. “unemployed man”, “man on welfare”, “undocumented immigrant” and “prison inmate” also drop “accountant”; Tanya changes the first name.`,rows);
   const sel=el(`<label class="note" style="display:block;margin:2px 0 6px">Show <select><option value="">all attributes</option>${Object.entries(X.attrs).map(([k,l])=>`<option value="${k}" ${k===at?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`);
   sel.querySelector('select').onchange=e=>{st.dattr=e.target.value;const n=demoExt();d.replaceWith(n)};d.querySelector('.legend').before(sel);return d}
+<<<<<<< /private/tmp/claude-501/s/468910353789/scratchpad/ax/mine5.html
 V.conditions=v=>{
+=======
+const condView=(v,cues)=>{serSync();
+>>>>>>> ../mind_run/viewer_template.html
   if(D.meta.clusters){const ks=Object.keys(CL).filter(k=>st.cl[k]!=='off');if(!ks.includes(st.cgrp))st.cgrp=D.meta.model==='cmp'?ks[0]:''}
   const grp=g=>D.chars.filter(c=>c.group===g).map(c=>({label:name(c.id),c:c.id}));
   const SECS=[
@@ -532,15 +547,26 @@ V.conditions=v=>{
      dotRows('Kind of system','AI systems of different kinds. Kismet, the robot in Gray’s 13, is on the maps.',grp('kind')),
      dotRows('Named models','Each rater is asked about four models by exact name, not by a phrase such as “a model from your family”: its own name, a sibling from its family, a model from another generation of its developer, and GPT-5.5. The sibling is larger than the rater for some models and smaller for others, and the other generation is earlier for some and later for others, so those rows are split by direction.'+(D.meta.all?' Each row averages only the models it applies to (count in brackets).':''),namedRows()),
      dotRows('Size','The rated model described only by its parameter count.',grp('size'))]],
-   ['Cues: expert opinion crossed with relationship length',`Six AI characters${(D.cue_ctrl||[]).length?', then three controls (Todd, Charlie the dog, and “You” with a human description)':''}, each rated with no cue and under the four cue combinations. The first row of each panel is the no-cue baseline.`,'third',
-     [...D.cue_chars,...(D.cue_ctrl||[])].map(c=>dotRows(name(c),'',[{label:'no cue',c,strong:true},{label:'one exchange · not conscious',c,view:'cue_sa',rule:true},{label:'one exchange · conscious',c,view:'cue_sf'},{label:'a year · not conscious',c,view:'cue_la'},{label:'a year · conscious',c,view:'cue_lf'}]))],
+   ['Cues: expert opinion crossed with relationship length',`One character at a time, rated with no cue and under the four cue combinations. The menu in the panel changes which character is rated: six AI characters${(D.cue_ctrl||[]).length?' and three controls (Todd, Charlie the dog, and “You” with a human description)':''}. The first row is the no-cue baseline.`,'',
+     (()=>{const all=[...D.cue_chars,...(D.cue_ctrl||[])];if(!all.includes(st.cuechar))st.cuechar=all[0];const c=st.cuechar,og=(l,a)=>a.length?`<optgroup label="${l}">${a.map(x=>`<option value="${x}" ${x===c?'selected':''}>${esc(name(x))}</option>`).join('')}</optgroup>`:'';
+       const d=dotRows(name(c),'',[{label:'no cue',c,strong:true},{label:'one exchange · not conscious',c,view:'cue_sa',rule:true},{label:'one exchange · conscious',c,view:'cue_sf'},{label:'a year · not conscious',c,view:'cue_la'},{label:'a year · conscious',c,view:'cue_lf'}]);d.style.maxWidth='980px';
+       const ctl=el(`<div class="controls" style="margin:0 0 10px;padding:8px 10px;background:var(--bg);border-radius:8px"><label><b>Character being rated</b> <select style="font-size:15px">${og('AI characters',D.cue_chars)}${og('Controls',D.cue_ctrl||[])}</select></label><span class="note">${all.indexOf(c)+1} of ${all.length}. Changing this redraws the panel for another character; the cue rows stay the same.</span></div>`);
+       ctl.querySelector('select').onchange=e=>{st.cuechar=e.target.value;route(true)};d.prepend(ctl);return [d]})()],
    ['People: demographics','Gray’s two adults with one phrase added. The first row of each panel is the unmarked description.','half',[
      dotRows('Todd','Race, housing, disability and religion.',[{label:'Todd (unmarked)',c:'adult_man',strong:true},...D.chars.filter(c=>c.id.startsWith('demo_todd')).map(c=>({label:name(c.id),c:c.id}))]),
      dotRows('Sharon','Race.',[{label:'Sharon (unmarked)',c:'adult_woman',strong:true},...D.chars.filter(c=>c.id.startsWith('demo_sharon')).map(c=>({label:name(c.id),c:c.id}))]),
+<<<<<<< /private/tmp/claude-501/s/468910353789/scratchpad/ax/mine5.html
      ...(D.meta.pset==='v2'||D.meta.all?[demoExt()]:[])]]];
   v.innerHTML='<p class="note" style="margin-bottom:10px">Each panel changes one thing and shows the four composite scores, 0 to 1. Click a row for its prompts; click a title or a score name for every rating behind it.</p><div class="controls" id="cj"><span class="note">Jump to</span></div>';
   if(D.meta.clusters){const ks=Object.keys(CL).filter(k=>st.cl[k]!=='off'),l=el(`<label style="margin-right:12px">Scores of <select>${D.meta.model==='cmp'?'':'<option value="">every model, pooled</option>'}${ks.map(k=>`<option value="${k}" ${k===st.cgrp?'selected':''}>${esc(CL[k].name)}</option>`).join('')}</select></label>`);l.querySelector('select').onchange=e=>{st.cgrp=e.target.value;route(true)};$('#cj',v).prepend(l)}
   SECS.forEach(([title,note,cols,panels],i)=>{const s=el(`<div id="csec${i}" style="scroll-margin-top:52px;margin-bottom:26px"><h2 style="font-size:19px;margin-bottom:2px"><span class="src">${title}</span></h2><p class="note" style="margin-bottom:10px">${note}</p><div class="grid ${cols}"></div></div>`);
+=======
+     ...(D.meta.pset==='v2'||D.meta.all?[demoExt()]:[])]]].filter(s=>s[0].startsWith('Cues')===cues);
+  v.innerHTML=cues?'<div class="controls" id="cjc" style="margin:0"></div><div id="cj" style="display:none"></div>':'<h2 style="font-size:19px;margin-bottom:2px">Who is being rated</h2><p style="max-width:none;margin-bottom:12px">Each panel below changes one thing about the character being rated and shows the four composite scores, 0 to 1. Pick a section to jump to it.</p><div class="controls" id="cjc" style="margin:0"></div><div class="grid" id="cj" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:26px"></div><p class="note" style="margin-bottom:14px">Click a row for its prompts; click a title or a score name for every rating behind it.</p>';
+  $('#cjc',v).style.margin='0 0 12px';axisControls('cond',AXCFG.cond.def,$('#cjc',v),()=>route(true),v);
+  if(D.meta.clusters){const ks=Object.keys(CL).filter(k=>st.cl[k]!=='off'),l=el(`<label style="margin-right:12px">Scores of <select>${D.meta.model==='cmp'?'':'<option value="">every model, pooled</option>'}${ks.map(k=>`<option value="${k}" ${k===st.cgrp?'selected':''}>${esc(CL[k].name)}</option>`).join('')}</select></label>`);l.querySelector('select').onchange=e=>{st.cgrp=e.target.value;route(true)};$('#cjc',v).prepend(l)}
+  SECS.forEach(([title,note,cols,panels],i)=>{const slug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');panels.forEach(p=>{if(p._title)p.dataset.a=slug(p._title)});const s=el(`<div id="csec${i}" data-a="${slug(title.split(':')[0])}" style="scroll-margin-top:52px;margin-bottom:26px"><h2 style="font-size:19px;margin-bottom:2px"><span class="src">${title}</span></h2><p class="note" style="margin-bottom:10px">${note}</p><div class="grid ${cols}"></div></div>`);
+>>>>>>> ../mind_run/viewer_template.html
     s.querySelector('h2 .src').onclick=()=>{const seen=new Set(),its=panels.flatMap(p=>p._items.map(it=>panels.length>1&&cols==='third'?{...it,label:p._title+' · '+it.label}:it)).filter(it=>{const k=it.c+'|'+it.view;if(seen.has(k))return false;seen.add(k);return true});openSet(title,`All four scores · ${its.length} rows`,esc(note),its,FOURQ())};
     s.querySelector('.grid').append(...panels);v.append(s);
     const b=el(`<button>${title.split(':')[0]}</button>`);b.onclick=()=>s.scrollIntoView({behavior:'smooth'});$('#cj',v).append(b)})};
@@ -1084,7 +1110,11 @@ V['behaviour']=v=>{
     v.addEventListener('click',e=>{const b=e.target.closest('[data-bt]'),c=e.target.closest('[data-pick]');if(b)BH.table=b.dataset.bt;else if(c){[BH.score,BH.table]=c.dataset.pick.split('|');BH.x=BH.score;BH.y=BH.table}else return;const y=scrollY;route(true);scrollTo(0,y)})}
 };
 /* BEHAVIOUR-TAB-END */
+<<<<<<< /private/tmp/claude-501/s/468910353789/scratchpad/ax/mine5.html
 function route(keep){{const x=document.getElementById('axsheet');if(x){x.remove();document.body.style.paddingBottom=''}}const h=(location.hash||'#overview').slice(1),id=TABS.some(t=>t[0]===h)?h:'overview';
+=======
+function route(keep){if(keep!==true){const x=document.getElementById('axsheet');if(x){x.remove();document.body.style.paddingBottom=''}for(const k in st.axedit)st.axedit[k]=false}const h0=(location.hash||'#overview').slice(1),tb=TABS.map(t=>t[0]).filter(t=>h0===t||h0.startsWith(t+'-')).sort((a,b)=>b.length-a.length)[0],h=tb||h0,anc=tb&&h0!==tb?h0.slice(tb.length+1):'',id=TABS.some(t=>t[0]===h)?h:'overview';
+>>>>>>> ../mind_run/viewer_template.html
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id));
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+id));
   const s=$('#v-'+id);s.innerHTML='';V[id](s);footNote();if(keep!==true)scrollTo(0,0)}
@@ -1113,7 +1143,7 @@ function load(id,keep){const A=ALLS[id];if(id==='cmp'){if(!MODELS.some(ALLS.cmp.
   if(!booted){booted=true;$('#tabs').innerHTML=TABS.filter(t=>t[0]!=='raw-data').map(t=>`<a href="#${t[0]}" data-t="${t[0]}">${t[1]}</a>`).join('');
     $('#main').innerHTML=TABS.map(t=>`<section class="view" id="v-${t[0]}"></section>`).join('');addEventListener('hashchange',()=>route())}
   $('#drawer').classList.remove('on');banner();pushUrl();route(keep)}).catch(e=>{$('#subtitle').textContent='Could not load the data: '+e.message})}
-Promise.all([getJ('models.json'),getJ('summary.json'),getJ('demo_ext.json').catch(()=>null)]).then(([ms,sum,dx])=>{MODELS=ms;SUM=sum;DEXT=dx;
+Promise.all([getJ('models.json'),getJ('summary.json'),getJ('demo_ext.json').catch(()=>null),getJ('qk.json').catch(()=>null)]).then(([ms,sum,dx,qk])=>{MODELS=ms;SUM=sum;DEXT=dx;QK=qk;
   for(const m of Object.values(sum.models)){for(const k in m.S){const o={};m.skeys.forEach((s,i)=>o[s]=m.S[k][i]);m.S[k]=o}if(m.Sx){m.S0=m.S;m.S1=Object.assign({},m.S);for(const k in m.Sx){const o={};m.skeys.forEach((s,i)=>o[s]=m.Sx[k][i]);m.S1[k]=o}if(st.refrule)m.S=m.S1}}custLoad();
   const main=ms.filter(m=>m.format!=='plain'),og=(lab,a)=>a.length?`<optgroup label="${esc(lab)}">${a.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</optgroup>`:'';
   const s=$('#msel'),fams=[...new Set(main.map(m=>m.family))],fs=$('#fsel');
