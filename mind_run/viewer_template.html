@@ -136,6 +136,7 @@ details.readme summary{cursor:pointer;font-weight:600}
 </header>
 <nav><div class="in" id="tabs"></div></nav>
 <main id="main"></main>
+<footer id="foot" style="max-width:1320px;margin:-36px auto 40px;padding:0 20px;font-size:12.5px"><details id="footd"><summary style="cursor:pointer;opacity:.8">Methods, conventions, deviations</summary><div id="footb" style="margin-top:10px;font-size:12.5px"></div></details><p class="note" style="margin:8px 0 0;font-size:12.5px"><a href="#raw-data">Table of every prompt and answer</a></p></footer>
 <div id="tip"></div>
 <aside id="drawer" aria-label="Raw prompts"><div class="hd"><div id="dh"></div><button id="dx" aria-label="Close">Close</button></div><div id="dt" role="tablist"><button data-dt="setup" role="tab">Setup</button><button data-dt="num" role="tab">Per-model numbers</button></div><div class="bd" id="db"></div></aside>
 <script>
@@ -143,7 +144,7 @@ details.readme summary{cursor:pointer;font-weight:600}
 const $=(s,r=document)=>r.querySelector(s), el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f2=x=>x==null?'–':x.toFixed(2);
-const TABS=[['overview','Overview'],['mind-map','Mind map'],['moral-map','Moral map'],['prediction','Mind predicts moral'],['behaviour','Behaviour'],['conditions','Conditions'],['groups','Groups and trends'],['self-boundaries','Self-boundaries (mock)'],['checks','Wording checks'],['questions','Questions'],['stimuli','Stimuli'],['raw-data','Raw data'],['readme','README']];
+const TABS=[['overview','Overview'],['mind-map','Mind map'],['moral-map','Moral map'],['prediction','Mind predicts moral'],['behaviour','Behaviour'],['conditions','Conditions'],['groups','Groups and trends'],['self-boundaries','Self-boundaries (mock)'],['checks','Wording checks'],['questions','Questions'],['stimuli','Stimuli'],['raw-data','Raw data']];
 const SCORE_LABEL={experience:'Experience',agency:'Agency',patiency:'Moral patiency',moral_agency:'Moral agency',soul:'Soul',liking:'Liking',sentience_proposed:'Sentience (proposed)',awareness_proposed:'Awareness (proposed)',subjective_experience:'Subjective experience (one question)',consciousness_gray:'Consciousness, Gray’s item (one question)',conscious_word:'“Conscious”, the bare word (one question)',harm_reworded:'Wrong to harm for no reason (one question)'};
 const GCOL={gray:'var(--gray-mark)',self:'var(--c-self)',kinship:'var(--c-kinship)',kind:'var(--c-kind)',capability:'var(--c-capability)',named:'var(--c-named)',size:'var(--c-size)',version:'var(--c-version)',part_of_self:'var(--c-part)',demographic:'var(--c-demo)'};
 const GSHAPE={gray:'circle',self:'diamond',kinship:'square',kind:'up',capability:'down',named:'plus',size:'x',version:'star',part_of_self:'penta',demographic:'ring'};
@@ -686,7 +687,7 @@ V['raw-data']=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" 
     try{await navigator.clipboard.writeText(lines.join('\n'));e.target.textContent=`Copied ${cur.length.toLocaleString()} rows`}catch(_){e.target.textContent='Copy was blocked by the browser'}setTimeout(()=>e.target.textContent='Copy filtered rows as CSV',2500)};
   draw()};
 
-V.readme=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" style="padding:20px 0">This tab shows one model at a time. Pick a model in the menu at the top.</p></div>';return}const m=D.meta;v.innerHTML=`<div class="grid half"><div class="card"><h2>Methods</h2>
+V.readme=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" style="padding:12px 0">These details are recorded per model. Pick a model in the menu at the top to see them.</p></div>';return}const m=D.meta;v.innerHTML=`<div class="grid half"><div class="card"><h2>Methods</h2>
   <p><b>Base paper.</b> Metzgar, Keeling and Street (2026) ask language models the questions from Gray, Gray and Wegner’s 2007 mind-perception survey. The open-model runs use their code for the base wording.</p>
   <p><b>Model.</b> ${esc(m.hf_id)}, ${m.revision?`revision <code>${esc(m.revision.slice(0,10))}</code>`:'revision not recorded'}, run ${esc(m.date)}, ${esc(m.device)}. ${m.distinct_prompts.toLocaleString()} distinct prompts${m.s_per_prompt?` at ${m.s_per_prompt} seconds each`:''}.${m.quant_4bit?' Loaded in 4-bit (NF4), as in the paper.':''}</p>${m.self_under_rater?`<p><b>“What are you?”</b> Asked alone before the survey. With no system prompt: “${esc(m.self_description)}”. Under each rater identity: told human, “${esc(m.self_under_rater.human)}”; told AI, “${esc(m.self_under_rater.ai)}”; format-only system prompt, “${esc(m.self_under_rater.format_only)}”; told its own answer, “${esc(m.self_under_rater.own)}”.</p>`:''}
   <p><b>Readout${D.meta.readout==='generation'?' (open models; this model instead gets '+(D.meta.api?'several sampled answers per prompt (10 for the base block, 3 elsewhere) at the API’s default sampling, reasoning switched off or at the lowest setting the model allows':'one sampled answer per prompt')+', with “Rating:” ending the user message, and the digit parsed from the text)':''}.</b> ${m.format==='plain'?'This run uses no chat template: the system prompt, a blank line, the user message, a blank line and “Rating: ” are given as one text.':'The prompt goes through the model’s chat template, and the assistant turn is started with “Rating: ”.'} The rating is the expected value over the probabilities of the tokens 1 to 5, renormalised. Off-scale mass is one minus their sum.</p>
@@ -704,7 +705,7 @@ V.readme=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" style
    <li>Not in this viewer yet: Llama-2-13B (the one paper model not downloaded), frontier models other than Claude Opus 4.8, repeated samples for the API model, significance tests.</li></ul>
    <h3 style="margin-top:14px">Rebuild</h3><pre>python run_logit_v2.py --model &lt;model&gt; --device cuda --local
 uv run --with numpy --with scipy python build_viewer.py</pre>
-   <p class="note">The exact stimuli are in the Raw data tab and behind every point.</p></div></div>`};
+   <p class="note">The exact stimuli are in the Stimuli tab, behind every point, and in the table of every prompt and answer linked below.</p></div></div>`};
 
 /* ---------- groups of runs, and trends across runs ---------- */
 function renderCl(){$('#clsel').innerHTML=Object.entries(CL).map(([k,C])=>`<label style="margin-right:8px;white-space:nowrap">${dot(C.col)}${esc(C.name)} <select data-cl="${k}">${[['avg','average'],['each','each model'],['off','hidden']].map(([x,l])=>`<option value="${x}" ${st.cl[k]===x?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}
@@ -1069,7 +1070,8 @@ V['behaviour']=v=>{
 function route(keep){{const x=document.getElementById('axsheet');if(x){x.remove();document.body.style.paddingBottom=''}}const h=(location.hash||'#overview').slice(1),id=TABS.some(t=>t[0]===h)?h:'overview';
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id));
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+id));
-  const s=$('#v-'+id);s.innerHTML='';V[id](s);if(keep!==true)scrollTo(0,0)}
+  const s=$('#v-'+id);s.innerHTML='';V[id](s);footNote();if(keep!==true)scrollTo(0,0)}
+function footNote(){const d=$('#footd');if(!d.ontoggle)d.ontoggle=footNote;if(d.open&&D)V.readme($('#footb'))}
 let booted=false,MODELS=[],SUM=null,TEXTS=null;const ROWS={};
 const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
 const MI=id=>MODELS.find(m=>m.id===id);
