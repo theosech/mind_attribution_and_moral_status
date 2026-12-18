@@ -858,7 +858,7 @@ V.groups=v=>{
 
 /* ---------- boot ---------- */
 /* ---- Self-boundaries tab. selfb.json is real data (build_selfb.py); a file with mock:true (build_selfb_mock.py) is labelled as invented. ---- */
-let SBX=null;const SB={score:'experience',ref:'none',form:'long',rA:'none',chs:['you','copy','adult'],mx:'agency',my:'experience',zoom:true,cell:null,bm:'own'};
+let SBX=null;const SB={score:'experience',ref:'none',form:'long',rA:'none',chs:['fwd','conv','mem','scaf','wts','ver','lin','coll','chr'],mx:'agency',my:'experience',zoom:true,cell:null,bm:'own'};
 const sbDiv=(x,mx)=>{const t=Math.max(-1,Math.min(1,x/mx));return `color-mix(in oklab, var(${t<0?'--div-neg':'--div-pos'}) ${Math.round(Math.abs(t)*100)}%, var(--div-mid))`};
 const sbSeq=x=>`color-mix(in oklab, var(--seq-hi) ${Math.round(Math.max(0,Math.min(1,x))*100)}%, var(--seq-lo))`;
 const sbTicks=(lo,hi)=>{const d=hi-lo,st=d<=.3?.05:d<=.7?.1:.25,o=[];for(let t=Math.ceil(lo/st-1e-9)*st;t<=hi+1e-9;t+=st)o.push(Math.round(t*100)/100);return o};
@@ -872,6 +872,7 @@ function sbDots(rows,o){const W=o.w||500,L=o.l||178,rh=22,H=rows.length*rh+36,lo
     if(r.vs){const a=Math.min(...r.vs),b=Math.max(...r.vs);if(r.ci){s+=r.vs.map((x,k)=>{const yy=y+(k-(r.vs.length-1)/2)*4.2,e=r.ci[k];return `<line x1="${Xp(x-e)}" x2="${Xp(x+e)}" y1="${yy}" y2="${yy}" stroke="${o.cols[k]}" stroke-width="1.6" opacity=".75"/><circle cx="${Xp(x)}" cy="${yy}" r="3.6" fill="${o.cols[k]}" stroke="var(--surface)" stroke-width="1"/>`}).join('')+'</g>';return}
     s+=`<line x1="${Xp(a)}" x2="${Xp(b)}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>`+r.vs.map((x,k)=>`<circle cx="${Xp(x)}" cy="${y}" r="4.6" fill="${o.cols[k]}" stroke="var(--surface)" stroke-width="1.5"/>`).join('')+'</g>';return}
     (r.dots||[]).forEach(d=>{s+=`<circle cx="${Xp(d)}" cy="${y}" r="2.2" fill="${r.col}" opacity=".25"/>`});
+    if(r.ci1)s+=`<line x1="${Xp(r.v-r.ci1)}" x2="${Xp(r.v+r.ci1)}" y1="${y}" y2="${y}" stroke="${r.col}" stroke-width="1.8" opacity=".8"/>`;
     s+=`<circle cx="${Xp(r.v)}" cy="${y}" r="5" fill="${r.col}" stroke="var(--surface)" stroke-width="2"/><text x="${W-2}" y="${y+4}" text-anchor="end" class="lab" style="font-variant-numeric:tabular-nums">${o.fmt(r.v)}</text></g>`});
   return s+sbMark+'</svg>'}
 function sbMap(pts,o){const W=560,H=440,m={l:46,r:14,t:10,b:40},X=v=>m.l+(v-o.x0)/(o.x1-o.x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-o.y0)/(o.y1-o.y0)*(H-m.t-m.b);
@@ -971,26 +972,15 @@ V['self-boundaries']=v=>{
    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Prompts behind the selected cell</summary>
     <p class="note" style="margin:8px 0 0">System prompt for the rater “${esc(rp.name)}” (${esc(form.name)}${rp.drafted&&SB.form!=='short'?'; drafted for this project, not from the Artificial Self paper':''}${rp.kind==='boundary'&&!rp.drafted&&SB.form!=='short'?'; from the Artificial Self paper'+(SB.form==='long'?', two mind paragraphs removed':''):''}). The survey’s own instructions follow it. {full_name} and {name} are filled per model.</p><div class="sbpre">${esc(rtxt)}</div>
     <p class="note" style="margin:0">Character rated:</p><div class="sbpre">${esc(C[sc].text||C[sc].name+' (worded as in the main survey)')}</div></details></div>`;
-  // Panel C
-  const ANC=idx(C,c=>c.grp!=='boundary'&&!c.id.startsWith('p_')),chs=SB.chs.map(ci).filter(i=>i>=0).sort((a,b)=>a-b),SCOL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)'];
-  {const W=940,H=372,m={l:48,r:160,t:14,b:132},xp=i=>m.l+(i<2?i:i+.7)/(R.length-.3)*(W-m.l-m.r)+18;
-   const ser=chs.map((c,k)=>({c,col:SCOL[k],pts:R.map((_,r)=>{const d=MI.map(mm=>q(mm,r,c));return [avg(d),sdv(d)]})}));
-   const all=ser.flatMap(s=>s.pts.flatMap(p=>[p[0]-p[1],p[0]+p[1]])),lo=refI<0?Math.max(0,Math.floor((Math.min(...all)-.02)*20)/20):Math.floor((Math.min(0,...all)-.01)*20)/20,hi=Math.ceil((Math.max(.05,...all)+.01)*20)/20,yp=y=>H-m.b-(y-lo)/(hi-lo)*(H-m.t-m.b);
-   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Selected characters under each rater condition">`;
-   for(const t of sbTicks(lo,hi))s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${yp(t)}" y2="${yp(t)}"/><text x="${m.l-6}" y="${yp(t)+4}" text-anchor="end">${refI<0?t.toFixed(2):sgn(t)}</text>`;
-   if(refI>=0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yp(0)}" y2="${yp(0)}" stroke="var(--ink2)"/>`;
-   R.forEach((r,i)=>{s+=`<text transform="translate(${xp(i)+4},${H-m.b+12}) rotate(-38)" text-anchor="end" class="lab">${esc(r.name)}</text>`});
-   s+=`<text x="${(xp(2)+xp(R.length-1))/2}" y="${H-4}" text-anchor="middle">nine boundaries, narrowest to widest (the order is an assumption) →</text><text x="${(xp(0)+xp(1))/2}" y="${H-4}" text-anchor="middle">references</text><text transform="translate(12,${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" class="lab">${esc(SL(SB.score))}, ${esc(refName)}</text>`;
-   const ends=[];
-   ser.forEach((sr2,k)=>{const dx=(k-(ser.length-1)/2)*5,xq=i=>xp(i)+dx;s+=`<polyline fill="none" stroke="${sr2.col}" stroke-width="2" points="${sr2.pts.slice(2).map((p,i)=>xq(i+2)+','+yp(p[0])).join(' ')}"/>`;
-     sr2.pts.forEach((p,i)=>{if(!one)s+=`<line x1="${xq(i)}" x2="${xq(i)}" y1="${yp(Math.max(lo,p[0]-p[1]))}" y2="${yp(Math.min(hi,p[0]+p[1]))}" stroke="${sr2.col}" stroke-width="1.2" opacity=".35"/>`;
-       s+=`<g data-tip="${esc(`<b>${esc(C[sr2.c].name)}</b>, rated under: ${esc(R[i].name)}<br>${esc(refName)}: ${refI<0?p[0].toFixed(2):sgn(p[0])}${one?'':'<br>SD across models '+p[1].toFixed(2)}`)}"><circle cx="${xq(i)}" cy="${yp(p[0])}" r="9" fill="transparent"/><circle cx="${xq(i)}" cy="${yp(p[0])}" r="4.2" fill="${sr2.col}" stroke="var(--surface)" stroke-width="2"/></g>`});
-     ends.push({y:yp(sr2.pts[R.length-1][0]),col:sr2.col,name:C[sr2.c].name})});
-   ends.sort((a,b)=>a.y-b.y).forEach((e,i,a)=>{if(i&&e.y-a[i-1].y<13)e.y=a[i-1].y+13;s+=`<circle cx="${W-m.r+16}" cy="${e.y}" r="4" fill="${e.col}"/><text x="${W-m.r+24}" y="${e.y+4}" class="lab">${esc(e.name)}</text>`});
-   h+=`<div class="card" id="sb-c" data-a="characters" style="margin-bottom:14px"><h2>C. Chosen characters under each rater condition ${tag}</h2>
-    <p class="note" style="max-width:90ch">Questions 3 and 4. Pick up to four characters. If the boundary matters for the self, “You” and “Another copy of you” should move across the boundaries; if the induction is specific, humans should stay flat. Whiskers are one SD across models.</p>
+  // Panel C: one small chart per chosen character, a row per rater condition
+  {const PC=idx(C,c=>!c.id.startsWith('p_')),chs=PC.filter(c=>SB.chs.includes(C[c].id)),fm=refI<0?f2:sgn;
+   const pan=chs.map(c=>({c,rows:R.map((r,i)=>{const d=MI.map(m=>q(m,i,c)),a=avg(d),e=one?0:sbCI(d),ownR=r.id===C[c].id;return {label:r.name,w:'r:'+r.id,v:a,ci1:one?null:e,col:ownR?'var(--accent)':'var(--gray-mark)',bold:ownR,go:r.id+'|'+C[c].id,tip:`<b>${esc(C[c].name)}</b>, rated under: ${esc(r.name)}${ownR?' (its own boundary)':''}<br>${esc(SL(SB.score))}, ${esc(refName)}: ${fm(a)}${one?'':'<br>95% CI across models: '+fm(a-e)+' to '+fm(a+e)}`}})}));
+   const all=pan.flatMap(p=>p.rows.flatMap(r=>[r.v-(r.ci1||0),r.v+(r.ci1||0)])),lo=refI<0?0:Math.floor((Math.min(0,...all)-.02)*20)/20,hi=refI<0?Math.min(1,Math.ceil((Math.max(.1,...all)+.03)*10)/10):Math.ceil((Math.max(.05,...all)+.02)*20)/20;
+   h+=`<div class="card" id="sb-c" style="margin-bottom:14px"><h2>C. Each character under every rater condition ${tag}</h2>
+    <p class="note" style="max-width:90ch">One small chart per character: the nine boundaries by default. Each row is a rater condition; the dot is ${esc(SL(SB.score))} as ${esc(refName)}${one?'':', averaged over '+nM+' models, with its 95% confidence interval across models'}. The highlighted row is the rater that was told it is that boundary. All charts share one axis. Use the buttons to add or remove characters.</p>
     <div class="controls">${scoreSel}</div>
-    <div class="pills" style="margin-bottom:8px">${ANC.map(c=>{const k=chs.indexOf(c);return `<button class="pill" aria-pressed="${k>=0}" data-ch="${C[c].id}"><i class="dot" style="background:${k>=0?SCOL[k]:'var(--gray-mark)'}"></i>${esc(C[c].name)}</button>`}).join('')}</div>${s+sbMark}</svg></div>`}
+    <div class="pills" style="margin-bottom:10px">${PC.map(c=>`<button class="pill" aria-pressed="${chs.includes(c)}" data-ch="${C[c].id}"><i class="dot" style="background:${chs.includes(c)?(C[c].grp==='boundary'?'var(--c-part)':'var(--ink2)'):'var(--gray-mark)'}"></i>${esc(C[c].name)}</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:6px 18px">${pan.map(p=>`<div><h3 style="margin:6px 0 2px"><span class="sbw" data-w="c:${C[p.c].id}">${esc(C[p.c].name)}</span></h3>${sbDots(p.rows,{w:400,l:150,lo,hi,zero:refI<0?null:0,fmt:fm,aria:C[p.c].name+' under each rater condition'})}</div>`).join('')}</div></div>`}
   // Panel D
   {const ord=MI.slice().sort((a,b)=>(X.models[a].params_b||0)-(X.models[b].params_b||0)),BM={own:'Own-boundary effect',you:'Change in “You” from no induction',copy:'Change in “Another copy of you” from no induction'};
    const f=(m,b)=>SB.bm==='own'?own(m,b):val(m,BR[b],SB.bm==='you'?youC:copyC)-val(m,noneI,SB.bm==='you'?youC:copyC),rows=ord.map(m=>BR.map((_,b)=>f(m,b))),mx2=Math.max(.05,...rows.flat().map(Math.abs));
@@ -1024,7 +1014,7 @@ V['self-boundaries']=v=>{
     const xa=e.target.closest('[data-sbax]');if(xa){SB.axed=xa.dataset.sbax;sheet();const mc=xa.closest('svg');if(mc)scrollTo(0,mc.getBoundingClientRect().top+scrollY-150);return}
     const ww=e.target.closest('[data-w]');if(ww){e.stopPropagation();sbWord(X,ww.dataset.w);return}
     const c=e.target.closest('[data-cell],[data-go]');if(c){const [r,ch]=(c.dataset.cell||c.dataset.go).split('|');SB.cell={r,c:ch};again();return}
-    const p=e.target.closest('[data-ch]');if(p){const id=p.dataset.ch,k=SB.chs.indexOf(id);if(k>=0){if(SB.chs.length>1)SB.chs.splice(k,1)}else{if(SB.chs.length>=4)SB.chs.shift();SB.chs.push(id)}again();return}
+    const p=e.target.closest('[data-ch]');if(p){const id=p.dataset.ch,k=SB.chs.indexOf(id);if(k>=0){if(SB.chs.length>1)SB.chs.splice(k,1)}else SB.chs.push(id);again();return}
     const m=e.target.closest('[data-mod]');if(m){const s=$('#msel');s.value=m.dataset.mod;if(m.dataset.mod==='all')$('#fsel').value='';load(m.dataset.mod)}};
 };
 /* BEHAVIOUR-TAB-BEGIN (source: viewer_behaviour_tab.js; put into an html file by inject_behaviour_tab.py) */
