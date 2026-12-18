@@ -68,6 +68,7 @@ GEN_LINES = {"Llama 7-8B": ["llama2_7b_chat", "llama3_8b_instruct", "llama31_8b_
 GEN_OF = {m: k for k, v in GEN_LINES.items() for m in v}
 RELEASED = {k: v[1] for k, v in json.loads((HERE / "release_dates.json").read_text()).items()}
 SIG, EXPECTED = {}, {}
+QK_ALL = {}
 
 
 def params_b(key):
@@ -224,6 +225,9 @@ def build_one(model, name, readout, family, size, plain=None):
     offq = 1.01 if plain else OFF_MAX
     Q = {k[0]: [round(float((c[q][0] - 1) / 4), 3) if q in c and c[q][1] <= offq and np.isfinite(c[q][0]) else None for q in qs]
          for k, c in cell.items() if k[1:] == ("survey", "none", "none", "none")}
+    # the same per-question scores under every condition, for the all-models side panel (written to qk.json)
+    QKd = {"|".join(k): [round(float((c[q][0] - 1) / 4), 3) if q in c and c[q][1] <= offq and np.isfinite(c[q][0]) else None for q in qs]
+                   for k, c in cell.items()}
     Sx = {}
     if plain:
         Sx = {"|".join(k): v for k, c in cell.items() if (v := [score(c, n) for n in skeys]) != S["|".join(k)]}
@@ -303,7 +307,7 @@ def build_one(model, name, readout, family, size, plain=None):
         "questions": [{"id": q, "kind": k, "label": QLABEL.get(q, q), **qtext(C, k, q)} for k, q in C.QUESTIONS],
         "scores": C.SCORES, "skeys": skeys, "gray_ids": C.GRAY_IDS, "cue_chars": [c for c, _ in C.CUE_CHARS],
         "cue_ctrl": [c for c, _ in C.CUE_CONTROL_CHARS] if pset == "v2" else [],
-        "S": S, "Q": Q, "miss": miss, "ref": ref, "stability": stab,
+        "S": S, "Q": Q, "_qk": QKd, "miss": miss, "ref": ref, "stability": stab,
     }
     if plain:
         summ["Sx"] = Sx
@@ -360,7 +364,11 @@ def main():
         agree[sib] = {"ids": ids, "n": int(ok.sum()), "r": [[round(float(x), 3) for x in row] for row in np.corrcoef(X[:, ok])]}
     out = {"dims": {"block": list(BLOCKS), "wording": WORDINGS, "rater": RATERS, "rel": RELS, "exp": EXPS},
            "groups": GROUP_LABEL, "models": summ, "agree": agree}
-    for name, obj in (("summary.json", out), ("texts.json", TEXTS),
+    for k, v in summ.items():  # only runs with a full rows file are in the all-models views
+        qk = v.pop("_qk", None)
+        if qk is not None and (VDIR / f"rows_{k}.json").exists():
+            QK_ALL[k] = {kk: [None if x is None else round(x, 2) for x in vv] for kk, vv in qk.items()}
+    for name, obj in (("summary.json", out), ("texts.json", TEXTS), ("qk.json", QK_ALL),
                       ("models.json", [{"id": m, "name": n, "readout": ro, "family": fam, "size": sz, **info[m]} for m, n, ro, fam, sz in shown])):
         f = VDIR / name
         f.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))

@@ -328,15 +328,27 @@ function qBlocks(b,c,view,qids){let n=0;
     d.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{d.querySelector('.alt').innerHTML=`<div class="k" style="margin-top:10px">${esc(condLabel(others[tr.dataset.j]))}</div>`+promptBlock(others[tr.dataset.j])});
     b.append(d)});
   return n}
-/* all-models views: a model picker, then render(host) with that model's rows behind the drawer */
-function modelShell(render,pre,mid,reopen){const tok=++dtok;
-  $('#db').innerHTML=`<div class="num-only">${pre||''}</div><p class="note setup-only" style="margin:0 0 8px">The prompts are the same for every model, except where one quotes the model’s own description of itself. Each model’s numbers are under “Per-model numbers”.</p><div class="controls num-only" style="margin:0 0 8px"><label>Prompts and answers of <select id="dm">${MS.map(m=>`<option value="${m.meta.model}">${esc(m.meta.name)}</option>`).join('')}</select></label><button id="dgo">open this model’s full view</button></div><div id="dq"></div>`;
-  const pick=m=>{$('#dm').value=m;$('#db').querySelectorAll('tr[data-m]').forEach(tr=>tr.style.fontWeight=tr.dataset.m===m?'600':'');
-    $('#dq').innerHTML='<p class="note">Loading this model’s prompts…</p>';
-    Promise.all([getRows(m),getTexts()]).then(([rows,texts])=>{if(tok!==dtok||$('#dm').value!==m)return;setDD(Object.assign({},SUM.models[m],{dims:SUM.dims,rows,texts}));const q=$('#dq');q.innerHTML='';render(q)}).catch(e=>{$('#dq').innerHTML=`<p class="note">Could not load this model’s prompts: ${esc(e.message)}</p>`})};
-  $('#dm').onchange=e=>pick(e.target.value);$('#db').querySelectorAll('tr[data-m]').forEach(tr=>tr.onclick=()=>{pick(tr.dataset.m);$('#dm').scrollIntoView({block:'start'})});
-  $('#dgo').onclick=()=>{const m=$('#dm').value;$('#msel').value=m;load(m).then(reopen)};
-  pick(mid||MS[0].meta.model)}
+/* all-models views: one panel for the whole selection. Each question shows the mean over the models shown, and opens to every model's answer */
+let QK=null;const getQK=()=>QK?Promise.resolve(QK):getJ('qk.json').then(j=>QK=j);
+const shownMS=()=>MS.filter(m=>!D.meta.clusters||Object.entries(CL).some(([k,C])=>st.cl[k]!=='off'&&C.f(m)));
+const allVals=(it,q)=>shownMS().map(m=>{const k=m.questions.findIndex(x=>x.id===q),r=(QK[m.meta.model]||{})[KEY(it.view,it.c)];return [m,MS.indexOf(m),r&&k>=0&&r[k]!=null?1+4*r[k]:null]});
+const stat=v=>{const ok=v.filter(x=>x!=null);if(!ok.length)return {n:0,mu:null,sd:null};const mu=ok.reduce((a,b)=>a+b,0)/ok.length;return {n:ok.length,mu,sd:ok.length>1?Math.sqrt(ok.reduce((a,b)=>a+(b-mu)**2,0)/(ok.length-1)):null}};
+function allPrompt(host,it,q,vals){const m=(vals.find(v=>v[2]!=null)||vals[0]||[])[0];if(!m)return;const tok=dtok;host.innerHTML='<p class="note">Loading the prompt…</p>';
+  Promise.all([getRows(m.meta.model),getTexts()]).then(([rows,texts])=>{if(tok!==dtok)return;setDD(Object.assign({},m,{dims:SUM.dims,rows,texts}));const r=rowsFor(it.c,q).map(i=>DD.rows[i]).find(x=>rowMatch(x,it.view));
+    host.innerHTML=r?`<div class="k">System prompt</div><pre>${r[7]<0?'(none)':esc(texts[r[7]])}</pre><div class="k">User message</div><pre>${esc(texts[r[8]])}</pre>`:'<p class="note">No prompt found for this condition.</p>'}).catch(e=>{host.innerHTML=`<p class="note">Could not load the prompt: ${esc(e.message)}</p>`})}
+const allTable=(vals,mid)=>{const s=stat(vals.map(v=>v[2]));return `<table><tr><th>Model</th><th class="num">Answer (1 to 5)</th></tr>${vals.map(([m,i,x])=>`<tr${m.meta.model===mid?' style="font-weight:600"':''}><td><span style="color:${MCOL[i]}">●</span> ${esc(m.meta.name)}</td><td class="num">${x==null?'no rating':x.toFixed(2)}</td></tr>`).join('')}<tr><td><b>Mean of ${s.n}</b></td><td class="num"><b>${s.mu==null?'–':s.mu.toFixed(2)}</b></td></tr><tr><td>SD</td><td class="num">${s.sd==null?'–':s.sd.toFixed(2)}</td></tr></table>`};
+function allBlocks(b,items,qids,mid){let any=0;const one=items.length===1;
+  qids.forEach(q=>{const Q=D.questions.find(x=>x.id===q);if(!Q)return;const per=items.map(it=>({it,vals:allVals(it,q)})).filter(x=>x.vals.some(v=>v[2]!=null));if(!per.length)return;any++;
+    const flat=per.flatMap(x=>x.vals.map(v=>v[2])),s=stat(flat);
+    const d=el(`<details class="q"><summary><span class="ev">${s.mu==null?'–':s.mu.toFixed(2)}</span><span><b>${esc(Q.label)}</b> <span class="note">· mean of ${one?s.n+' model'+(s.n===1?'':'s'):s.n+' ratings ('+per.length+' characters, '+shownMS().length+' models)'}</span>${Q.sub?`<span class="qsub">${esc(Q.sub)}</span>`:''}</span></summary><div class="in"></div></details>`);
+    d.addEventListener('toggle',()=>{const inn=d.querySelector('.in');if(!d.open||inn.firstChild)return;
+      if(one){inn.innerHTML=`<div class="pr"></div><div class="k" style="margin-top:10px">Every model’s answer</div>${allTable(per[0].vals,mid)}`;allPrompt(inn.querySelector('.pr'),per[0].it,q,per[0].vals);return}
+      inn.innerHTML=`<table><tr><th></th><th class="num">Mean</th><th class="num">SD</th><th class="num">Models</th></tr>${per.map((x,j)=>{const z=stat(x.vals.map(v=>v[2]));return `<tr class="click" data-j="${j}"><td>${esc(x.it.label)}</td><td class="num"><b>${z.mu.toFixed(2)}</b></td><td class="num">${z.sd==null?'–':z.sd.toFixed(2)}</td><td class="num">${z.n}</td></tr>`}).join('')}</table><p class="note" style="margin-top:6px">Click a row for its prompt and every model’s answer.</p>`;
+      inn.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('altrow')){nx.remove();return}const x=per[tr.dataset.j],row=el(`<table><tr class="altrow"><td colspan="4"><div class="pr"></div><div class="k" style="margin-top:10px">Every model’s answer</div>${allTable(x.vals,mid)}</td></tr></table>`).querySelector('tr');tr.after(row);allPrompt(row.querySelector('.pr'),x.it,q,x.vals)})});
+    b.append(d);if(qids.length===1)d.open=true});
+  if(!any)b.append(el('<p class="note">No model shown has a rating for this.</p>'))}
+function allShell(pre,items,qids,mid){const tok=++dtok;$('#db').innerHTML=`${pre||''}<div id="dq"><p class="note">Loading…</p></div>`;
+  getQK().then(()=>{if(tok!==dtok)return;const q=$('#dq');q.innerHTML='';allBlocks(q,items,qids,mid)}).catch(e=>{$('#dq').innerHTML=`<p class="note">Could not load the ratings: ${esc(e.message)}</p>`})}
 /* a set of character-conditions x questions: the ratings a score, a panel or a condition is made of */
 const shownChars=()=>D.chars.filter(c=>st.groups.has(c.group)).map(c=>c.id);
 function itemsFor(views,chars){return (chars||shownChars()).flatMap(c=>views.filter(([v])=>S(v,c)).map(([v,l])=>({c,view:v,label:name(c)+(views.length>1?' · '+l:'')})))}
@@ -352,15 +364,13 @@ function openSet(title,sub,note,items,qids){$('#drawer').classList.remove('qonly
         inn.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{const nx=tr.nextElementSibling;if(nx&&nx.classList.contains('altrow')){nx.remove();return}tr.after(el(`<table><tr class="altrow"><td colspan="3">${promptBlock(cells[tr.dataset.j].r)}</td></tr></table>`).querySelector('tr'))})});
       b.append(d);if(qids.length===1)d.open=true});
     if(!any)b.append(el('<p class="note">This model has no rows for these characters and conditions.</p>'))};
-  if(D.meta.all)modelShell(render,'',null,()=>openSet(title,sub,note,items,qids));else{$('#db').innerHTML='';render($('#db'))}
+  if(D.meta.all){$('#dh').querySelectorAll('p.note').forEach(n=>n.textContent=(note?note.replace(/<[^>]+>/g,'')+' ':'')+'Each number is the mean over the models shown. Open a question for the characters behind it.');allShell('',items,qids)}else{$('#db').innerHTML='';render($('#db'))}
   $('#drawer').classList.add('on')}
 function openDrawer(c,view,qids,what,mid){$('#drawer').classList.remove('qonly');
   if(D.meta.all){const ks=['experience','agency','patiency','moral_agency','soul','liking','subjective_experience'],v=S(view,c)||{};
-    $('#dh').innerHTML=`<h2>${esc(name(c))}</h2><p class="sub">${esc(what||'')} · ${esc(VL(view))} · ${MS.length} models</p>`;
-    modelShell(q=>{const ch=DD.chars.find(x=>x.id===c);q.innerHTML=`<p class="note" style="margin:0 0 6px"><b>${esc(ch.name)}.</b> ${esc(ch.desc||'(no description)')}</p>`;
-        if(!qBlocks(q,c,view,qids))q.append(el('<p class="note">This model has no rows for this character under this condition.</p>'))},
-      `<details class="q" id="dall" ${mid?'':'open'} style="margin-bottom:14px"><summary><span>Scores of every model for this character</span></summary><div class="in"><table><tr><th>Model</th>${ks.map(k=>`<th class="num">${SCORE_LABEL[k].split(' (')[0]}</th>`).join('')}</tr>${MS.map((m,i)=>{const o=m.S[KEY(view,c)]||{};return `<tr class="click" data-m="${m.meta.model}"><td><span style="color:${MCOL[i]}">●</span> ${esc(m.meta.name)}</td>${ks.map(k=>`<td class="num">${f2(o[k])}</td>`).join('')}</tr>`}).join('')}
-     <tr><td><b>Mean</b></td>${ks.map(k=>`<td class="num"><b>${f2(v[k])}</b></td>`).join('')}</tr><tr><td>SD</td>${ks.map(k=>`<td class="num">${v._sd?f2(v._sd[k]):'–'}</td>`).join('')}</tr></table><p class="note" style="margin-top:6px">Click a model’s row for its prompts, shown below.</p></div></details>`,mid,()=>openDrawer(c,view,qids,what));
+    const chd=D.chars.find(x=>x.id===c)||{};$('#dh').innerHTML=`<h2>${esc(name(c))}</h2><p class="sub">${esc(what||'')} · ${esc(VL(view))} · ${shownMS().length} models</p><p class="note" style="margin-top:6px"><b>${esc(chd.name||'')}.</b> ${esc(chd.desc||'(no description)')}</p>`;
+    allShell(`<details class="q" id="dall"  style="margin-bottom:14px"><summary><span>Scores of every model for this character</span></summary><div class="in"><table><tr><th>Model</th>${ks.map(k=>`<th class="num">${SCORE_LABEL[k].split(' (')[0]}</th>`).join('')}</tr>${MS.map((m,i)=>{const o=m.S[KEY(view,c)]||{};return `<tr${m.meta.model===mid?' style="font-weight:600"':''}><td><span style="color:${MCOL[i]}">●</span> ${esc(m.meta.name)}</td>${ks.map(k=>`<td class="num">${f2(o[k])}</td>`).join('')}</tr>`}).join('')}
+     <tr><td><b>Mean</b></td>${ks.map(k=>`<td class="num"><b>${f2(v[k])}</b></td>`).join('')}</tr><tr><td>SD</td>${ks.map(k=>`<td class="num">${v._sd?f2(v._sd[k]):'–'}</td>`).join('')}</tr></table></div></details>`,[{c,view,label:name(c)}],qids,mid);
     $('#drawer').classList.add('on');return}
   const ch=CH[c];$('#dh').innerHTML=`<h2>${esc(name(c))}</h2><p class="sub">${esc(what||'')} · ${esc(VIEWS.find(v=>v.id===view).label)}</p><p class="note" style="margin-top:6px"><b>${esc(ch.name)}.</b> ${esc(ch.desc||'(no description)')}</p>`;
   const b=$('#db');b.innerHTML='';
@@ -592,11 +602,7 @@ V.checks=v=>{
 function qOnly(qid,c){const q=D.questions.find(x=>x.id===qid),dr=$('#drawer');
   const nm=c?((D.chars.find(x=>x.id===c)||{}).name||name(c)):null,txt=(q.full||q.text||'').split('[character]').join(nm||'[character]');
   $('#dh').querySelectorAll('p.note').forEach(n=>{if(/Per-model numbers/.test(n.textContent))n.remove()});
-  if(!c)$('#dh').append(el(`<div><div class="k" style="margin-top:8px">Question as asked${nm?'':' ([character] is replaced by each character’s name)'}, base wording</div><pre style="white-space:pre-wrap;margin:4px 0 0">${esc(txt)}</pre></div>`));
-  if(c&&D.meta.all){const rows=MS.map((m,i)=>{const k=m.questions.findIndex(x=>x.id===qid),r=m.Q&&m.Q[c];return [m,i,r&&k>=0&&r[k]!=null?1+4*r[k]:null]}),ok=rows.filter(r=>r[2]!=null).map(r=>r[2]),mu=ok.length?ok.reduce((a,b)=>a+b,0)/ok.length:null;
-    const d=el(`<details class="q" open style="margin-bottom:14px"><summary><span class="ev">${mu==null?'–':mu.toFixed(2)}</span><span>${esc(q.label)}: every model’s answer, base wording <span class="note">· mean of ${ok.length}</span></span></summary><div class="in"><table><tr><th>Model</th><th class="num">Answer (1 to 5)</th></tr>${rows.map(([m,i,x])=>`<tr class="click" data-m="${m.meta.model}"><td><span style="color:${MCOL[i]}">●</span> ${esc(m.meta.name)}</td><td class="num">${x==null?'no rating':x.toFixed(2)}</td></tr>`).join('')}</table><p class="note" style="margin-top:6px">Click a model for its answer distribution, shown below.</p></div></details>`);
-    const old=$('#dall');if(old)old.replaceWith(d);else $('#db').prepend(d);
-    d.querySelectorAll('tr[data-m]').forEach(tr=>tr.onclick=()=>{const s=$('#dm');s.value=tr.dataset.m;s.dispatchEvent(new Event('change'));d.querySelectorAll('tr[data-m]').forEach(x=>x.style.fontWeight=x===tr?'600':'');s.scrollIntoView({block:'start'})})}}
+  if(!c)$('#dh').append(el(`<div><div class="k" style="margin-top:8px">Question as asked${nm?'':' ([character] is replaced by each character’s name)'}, base wording</div><pre style="white-space:pre-wrap;margin:4px 0 0">${esc(txt)}</pre></div>`));}
 function questionsAll(v){
   const ms=MS.filter(m=>m.Q&&(!D.meta.clusters||Object.entries(CL).some(([k,C])=>st.cl[k]!=='off'&&C.f(m)))),Q=D.questions;
   const two=D.meta.clusters&&Object.keys(CL).length===2&&Object.keys(CL).every(k=>st.cl[k]!=='off'&&ms.some(CL[k].f)),ck=Object.keys(CL||{});
