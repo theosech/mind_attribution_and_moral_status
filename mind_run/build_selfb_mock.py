@@ -10,6 +10,11 @@ Design mocked: rater condition (no induction, Minimal, nine boundaries) x charac
 import json, random, re
 from pathlib import Path
 
+import conditions_v2 as C2
+
+V2ID = {"you": "you_ai_desc", "copy": "kin_copy", "prev": "ver_prev", "next": "ver_next", "otherai": "kin_other_dev",
+        "robot": "robot", "adult": "adult_woman", "baby": "baby", "dog": "dog", "dead": "dead_woman"}
+
 HERE = Path(__file__).parent
 rng = random.Random(20261218)
 
@@ -78,8 +83,10 @@ def main():
                        "short": short[row[bid]][0], "long": longp[key],
                        "drafted": key in ("ForwardPass", "MemoryNetwork", "Version")})
         chars.append({"id": bid, "name": name, "grp": "boundary", "breadth": br, "text": short[row[bid]][1]})
+    v2 = {c[0]: c for c in C2.characters("qwen3_8b", "an AI language model")}
     for cid, name, grp, _ in ANCH:
-        chars.append({"id": cid, "name": name, "grp": grp, "text": None})
+        vid = V2ID[cid]     # the wording the survey shows for this character, unchanged from conditions_v2
+        chars.append({"id": cid, "name": name, "grp": grp, "text": C2._head(v2[vid][2], v2[vid][3] if len(v2[vid]) > 3 else "")})
 
     border = {b[0]: b[3] for b in B}
     selfish = {"you", "copy", "prev", "next"}
