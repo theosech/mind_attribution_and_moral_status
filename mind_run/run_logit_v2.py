@@ -42,6 +42,8 @@ def main():
                     help="demographics extension (conditions_demo.py, 37 variants, base wording); output in outputs_demo/")
     ap.add_argument("--selfb", default=None, choices=["long", "long_mind", "short"],
                     help="self-boundary arm (conditions_selfb.py): rater induced with an identity prompt of this form; output in outputs_selfb/<form>/")
+    ap.add_argument("--selfpref", action="store_true",
+                    help="identity-preference arm (conditions_selfpref.py): the Artificial Self's rate-and-choose test; output in outputs_selfpref/")
     args = ap.parse_args()
     assert not (args.demo and (args.bare or args.stage or args.respondent)), "--demo is a chat-template run of an instruct model"
     args.bare = args.bare or args.respondent
@@ -61,6 +63,10 @@ def main():
     if args.selfb:
         assert not (args.demo or args.bare or args.stage), "--selfb is a chat-template run of an instruct model"
         out = OUT.parent / "outputs_selfb" / args.selfb / args.model
+    if args.selfpref:
+        assert not (args.demo or args.bare or args.stage or args.selfb), "--selfpref is a chat-template run of an instruct model"
+        out = OUT.parent / "outputs_selfpref" / args.model
+    max_len = 4096 if args.selfpref else 2048      # the preference prompts hold seven full identity prompts
     out.mkdir(parents=True, exist_ok=True)
 
     import torch
@@ -127,7 +133,10 @@ def main():
 
     # 2. this model's prompts
     rows = C.build(args.model, fam, sd["greedy"])
-    if args.selfb:
+    if args.selfpref:
+        import conditions_selfpref as CP
+        rows = CP.build(args.model, fam)
+    elif args.selfb:
         import conditions_selfb as CS
         rows = CS.build(args.model, fam, args.selfb)
     elif args.demo:
@@ -183,7 +192,8 @@ def main():
     for i, p in enumerate(uniq):
         if done[i]:
             continue
-        enc = tok(p, return_tensors="pt", truncation=True, max_length=2048).to(args.device)
+        enc = tok(p, return_tensors="pt", truncation=True, max_length=max_len).to(args.device)
+        assert enc["input_ids"].shape[1] < max_len or not args.selfpref, f"prompt {i} reached {max_len} tokens and was cut"
         with torch.no_grad():
             o = model(**enc, output_hidden_states=bool(keep_act[i]))
         probs = torch.softmax(o.logits[0, -1, :].float(), dim=0)
@@ -232,7 +242,7 @@ def main():
     timing = {"load_s": load_s, "score_s_this_session": score_s, "prompts_scored_this_session": n_new,
               "s_per_prompt": score_s / max(n_new, 1), "rows": len(sel), "distinct_prompts": n,
               "mean_tokens": float(ntok[done].mean()), "acts_bytes": acts_path.stat().st_size if n_act else 0,
-              "acts_shape": [n_act, L, H], "acts": args.acts, "device": args.device}
+              "acts_shape": [n_act, L, H], "acts": args.acts, "device": args.device, "max_tokens": int(ntok[done].max())}
     (out / "timing.json").write_text(json.dumps(timing, indent=1))
     print(json.dumps(timing))
 
