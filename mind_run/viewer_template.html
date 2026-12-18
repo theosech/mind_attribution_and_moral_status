@@ -423,7 +423,7 @@ const custSave=()=>{try{localStorage.setItem('mm_cust',JSON.stringify(st.saved.m
 const custLoad=()=>{try{for(const o of JSON.parse(localStorage.getItem('mm_cust')||'[]')){defCust(o.k,o.l,o.q);if(!st.saved.includes(o.k))st.saved.push(o.k)}}catch(e){}};
 const AXCFG={mind:{axes:['x','y'],AL:{x:'Horizontal axis',y:'Vertical axis'},kind:()=>'mind',def:{x:'agency',y:'experience'},what:'axis',tab:['mind-map']},
   moral:{axes:['x','y'],AL:{x:'Horizontal axis',y:'Vertical axis'},kind:()=>'moral',def:{x:'moral_agency',y:'patiency'},what:'axis',tab:['moral-map']},
-  cond:{axes:['a','b','c','d'],AL:{a:'Score 1',b:'Score 2',c:'Score 3',d:'Score 4'},kind:a=>a==='a'||a==='b'?'mind':'moral',def:{a:'experience',b:'agency',c:'patiency',d:'moral_agency'},what:'score',tab:['conditions','cues'],single:true}};
+  cond:{axes:['a','b','c','d'],AL:{a:'Score 1',b:'Score 2',c:'Score 3',d:'Score 4'},kind:a=>a==='a'||a==='b'?'mind':'moral',def:{a:'experience',b:'agency',c:'patiency',d:'moral_agency'},what:'score',tab:['conditions','cues'],single:true,preset:['experience','agency','patiency','moral_agency','sentience_proposed','exp_ns'],lab:{experience:'Experience (paper, without hunger)',agency:'Agency (paper)',patiency:'Moral patiency (paper, without soul)',moral_agency:'Moral agency (paper)',sentience_proposed:'Sentience (proposed)',exp_ns:'Experience without the sentience questions'}}};
 const AXR={};function axisOpen(id,ax){st.axedit[id]=ax;if(AXR[id])AXR[id]();if(id==='cond')return;const c=document.querySelector(id==='mind'?'#mhost .cchart':'#ohost .cchart');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})}
 /* the Edit button of the side panel: which grouping editor fits the tab on screen, and which of its slots */
 function editTarget(sc){const tab=(document.querySelector('section.view.on')||{id:''}).id.slice(2);for(const [id,C] of Object.entries(AXCFG)){if(!C.tab.includes(tab))continue;const a=C.axes.find(a=>st.ax[id][a]===sc);return [id,a||C.axes[0]]}return null}
@@ -432,13 +432,13 @@ function axisControls(id,def,cc,draw,host){
   const CFG=AXCFG[id],AX=CFG.axes;for(const k in CUST)D.scores[k]=CUST[k].q;const A=st.ax[id];for(const a of AX)if(!D.scores[A[a]])A[a]=def[a];
   const foc=AX.includes(st.axedit[id])?st.axedit[id]:AX[0];
   const QS=D.questions,ql=q=>(QS.find(x=>x.id===q)||{label:q}).label,AL=CFG.AL;
-  const opts=a=>{const cur=A[a],pre=PRESET.filter(s=>D.scores[s]),cu=[...st.saved,...(cur.startsWith('cw_')?[cur]:[])];
-    return pre.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(SCORE_LABEL[s])}${s===def[a]?' (default)':''}</option>`).join('')+(cu.length?`<optgroup label="Custom groupings">${cu.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(SCORE_LABEL[s])}${s.startsWith('cw_')?' (not saved)':''}</option>`).join('')}</optgroup>`:'')};
+  const opts=a=>{const cur=A[a],pre=(CFG.preset||PRESET.filter(s=>s!=='exp_ns')).filter(s=>D.scores[s]),cu=[...st.saved,...(cur.startsWith('cw_')?[cur]:[])];if(!pre.includes(cur)&&!cu.includes(cur))pre.push(cur);
+    return pre.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(CFG.lab&&CFG.lab[s]||SCORE_LABEL[s])}${s===def[a]?' (default)':''}</option>`).join('')+(cu.length?`<optgroup label="Custom groupings">${cu.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(SCORE_LABEL[s])}${s.startsWith('cw_')?' (not saved)':''}</option>`).join('')}</optgroup>`:'')};
   const old=document.getElementById('axsheet'),keep=old&&old.dataset.id===id?[...old.querySelectorAll('.axcol')].map(n=>n.scrollTop):null;if(old)old.remove();document.body.style.paddingBottom='';
   host.querySelectorAll('.axnote').forEach(n=>n.remove());
   const redo=()=>{if(CFG.single){draw();return}axisControls(id,def,cc,draw,host);draw()};AXR[id]=redo;cc.querySelectorAll('.axc').forEach(n=>n.remove());
   for(const a of AX){const e=el(`<label class="axc">${AL[a]} <select>${opts(a)}</select></label>`);e.querySelector('select').onchange=ev=>{A[a]=ev.target.value;redo()};cc.append(e)}
-  const custom=AX.filter(a=>CUST[A[a]]);
+  const custom=AX.filter(a=>CUST[A[a]]&&A[a]!=='exp_ns');
   cc.after(el(`<p class="note axnote" style="margin:6px 0 0">${custom.map(a=>`<b>${AL[a]}:</b> ${esc(SCORE_LABEL[A[a]])}, the mean of ${CUST[A[a]].q.length} question${CUST[A[a]].q.length>1?'s':''} (${esc(CUST[A[a]].q.map(ql).join(', '))}).`).join(' ')}${custom.length?' Custom groupings are exploratory; every question counts equally. ':''}${CFG.single?'Click a score name in a panel, then “Edit the questions”, to see and change the questions behind it.':'Click an axis label on the map to see and change the questions behind it.'}</p>`));
   if(!st.axedit[id]||!host.isConnected&&!document.contains(host))return;
   const mix=st.axmix[id],kindF=CFG.kind(foc),otherF=kindF==='mind'?'moral':'mind';
@@ -1130,7 +1130,7 @@ function load(id,keep){const A=ALLS[id];if(id==='cmp'){if(!MODELS.some(ALLS.cmp.
     $('#main').innerHTML=TABS.map(t=>`<section class="view" id="v-${t[0]}"></section>`).join('');addEventListener('hashchange',()=>route())}
   $('#drawer').classList.remove('on');banner();pushUrl();route(keep)}).catch(e=>{$('#subtitle').textContent='Could not load the data: '+e.message})}
 Promise.all([getJ('models.json'),getJ('summary.json'),getJ('demo_ext.json').catch(()=>null),getJ('qk.json').catch(()=>null)]).then(([ms,sum,dx,qk])=>{MODELS=ms;SUM=sum;DEXT=dx;QK=qk;
-  for(const m of Object.values(sum.models)){for(const k in m.S){const o={};m.skeys.forEach((s,i)=>o[s]=m.S[k][i]);m.S[k]=o}if(m.Sx){m.S0=m.S;m.S1=Object.assign({},m.S);for(const k in m.Sx){const o={};m.skeys.forEach((s,i)=>o[s]=m.Sx[k][i]);m.S1[k]=o}if(st.refrule)m.S=m.S1}}custLoad();
+  for(const m of Object.values(sum.models)){for(const k in m.S){const o={};m.skeys.forEach((s,i)=>o[s]=m.S[k][i]);m.S[k]=o}if(m.Sx){m.S0=m.S;m.S1=Object.assign({},m.S);for(const k in m.Sx){const o={};m.skeys.forEach((s,i)=>o[s]=m.Sx[k][i]);m.S1[k]=o}if(st.refrule)m.S=m.S1}}{const s0=Object.values(sum.models).find(m=>m.scores.experience&&m.scores.sentience_proposed);if(s0)defCust('exp_ns','Experience without the sentience questions',s0.scores.experience.filter(q=>!s0.scores.sentience_proposed.includes(q)))}custLoad();
   const main=ms.filter(m=>m.format!=='plain'),og=(lab,a)=>a.length?`<optgroup label="${esc(lab)}">${a.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</optgroup>`:'';
   const s=$('#msel'),fams=[...new Set(main.map(m=>m.family))],fs=$('#fsel');
   s.innerHTML='<option value="all_models">All models: open and frontier</option><option value="all">All open models</option><option value="all_frontier">All frontier models</option><option value="cmp">Compare groups of runs…</option>'+fams.map(f=>og(f,main.filter(m=>m.family===f))).join('')+og('Base models (plain text)',ms.filter(m=>m.menu==='base'))+og('OLMo SFT and DPO stages (plain text)',ms.filter(m=>m.menu==='stage'))+og('Instruct models without chat template',ms.filter(m=>m.menu==='tmpl'));
