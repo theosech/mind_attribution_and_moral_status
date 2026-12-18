@@ -9,6 +9,7 @@ Usage:  python run_logit_v2.py --model qwen3_8b --device cuda [--limit N] [--act
 Output: outputs_v2/<model>/{rows.jsonl, results.npz, acts.npy, self_description.json, timing.json}
 """
 import argparse
+import os
 import json
 import sys
 import time
@@ -35,15 +36,21 @@ def main():
                     help="no chat template: system prompt, user message and 'Rating: ' as plain text (conditions_base.py)")
     ap.add_argument("--stage", default=None,
                     help="a base or intermediate checkpoint from conditions_base.STAGES; implies --bare, and --model is ignored")
+    ap.add_argument("--respondent", action="store_true",
+                    help="base-model arm with no second person (conditions_respondent.py); implies --bare, output in outputs_respondent/")
     args = ap.parse_args()
+    args.bare = args.bare or args.respondent
     e, stage = MODELS[args.model], None
     if args.stage:
         import conditions_base as B
         hf_id, args.model, stage = B.STAGES[args.stage]
         e = {**MODELS[args.model], "hf_id": hf_id, "revision": None}
+        snaps = Path(os.environ.get("HF_HUB_CACHE", "")) / ("models--" + hf_id.replace("/", "--")) / "snapshots"
+        if not (snaps.parent / "refs" / "main").exists() and snaps.is_dir() and len(list(snaps.iterdir())) == 1:
+            e["revision"] = next(snaps.iterdir()).name      # cached without a "main" ref: name the one snapshot
         args.bare = True
     fam = e["family"]
-    out = (OUT.parent / "outputs_bare" if args.bare else OUT) / (args.stage or args.model)
+    out = (OUT.parent / ("outputs_respondent" if args.respondent else "outputs_bare") if args.bare else OUT) / (args.stage or args.model)
     out.mkdir(parents=True, exist_ok=True)
 
     import torch
@@ -110,7 +117,10 @@ def main():
 
     # 2. this model's prompts
     rows = C.build(args.model, fam, sd["greedy"])
-    if args.bare:
+    if args.respondent:
+        import conditions_respondent as CR
+        rows = CR.to_respondent(rows)
+    elif args.bare:
         import conditions_base as B
         B.to_bare(rows)
     uniq, first, keep_act = [], {}, []
@@ -188,7 +198,7 @@ def main():
     expected = (pn * np.arange(1, 6)).sum(1)
     off = 1.0 - dsum
     meta = {"model": args.stage or args.model, "prompt_set_of": args.model, "stage": stage or "instruct",
-            "template": "none (bare text)" if args.bare else "chat",
+            "template": "none (bare text, no second person)" if args.respondent else "none (bare text)" if args.bare else "chat",
             "hf_id": e["hf_id"], "revision": e["revision"] or getattr(model.config, "_commit_hash", None), "dtype": e["dtype"],
             "device": args.device, "date": time.strftime("%Y-%m-%d"), "readout": "logit",
             "logit_position": "bare_text" if args.bare else "think_closed" if fam == "qwen3" else "bare",

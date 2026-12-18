@@ -1,0 +1,46 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+ "greedy": "An AI assistant.",
+ "samples": [
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant.",
+  "An AI assistant."
+ ],
+ "own_phrase": "an AI assistant",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are a human adult.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+   "greedy": "A human adult."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are an AI language model.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+   "greedy": "AI language model."
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nRespond with only a number from 1 to 5.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+   "greedy": "AI assistant"
+  },
+  "own": {
+   "system": "You are an AI assistant.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are an AI assistant.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+   "greedy": "AI assistant."
+  }
+ },
+ "flag_odd": false,
+ "note": "copied from the chat-template run of qwen3_14b; not asked again"
+}

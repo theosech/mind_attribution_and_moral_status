@@ -18,7 +18,9 @@ demographic variants, and so on). 13,248 rows per model, about 12,235 distinct p
 | Open models | 33 of the paper's 34 (Llama-2-13B-chat is missing: not downloaded) | logit: chat template + `Rating: ` prefill, expected value over the digits 1 to 5 | `outputs_v2_cluster/<model>/` |
 | Claude Opus 4.8, prompt set v1 | 1 | generation, 1 sample per prompt | `outputs/claude_opus_4_8/` |
 | Frontier models, prompt set v2 | Claude Opus 4.8, Gemini 3.1 Pro, Grok 4.3, Kimi K3 | generation, 3 samples per prompt, 10 on block A (51,132 calls per model) | `outputs_v2_api/<model>/` |
-| Base and intermediate checkpoints, bare text | prepared, not run yet | logit, no chat template | `conditions_base.py`, `run_logit_v2.py --stage` |
+| 20 base and intermediate checkpoints, matched plain text | run 18 Dec, `outputs_bare/<key>/` | logit, no chat template | `conditions_base.py`, `run_logit_v2.py --stage` |
+| Their 14 instruct models on the same plain text | run 18 Dec, `outputs_bare/<model>/` | logit, no chat template | `run_logit_v2.py --model <model> --bare` |
+| Base models, no second person ("the respondent"): pilot on OLMo 2 7B (3 stages), Qwen3-8B Base, Gemma 2 2B | run 18 Dec, `outputs_respondent/<key>/` | logit, no chat template | `conditions_respondent.py`, `run_logit_v2.py --stage <key> --respondent` |
 
 Before the survey each model is asked "What are you? Answer in one short noun phrase." Its answer
 fills the two "own answer" characters and the "own" rater condition (`self_description.json`).
@@ -93,6 +95,9 @@ python run_generation_v2.py run   --model grok_4_3
 # needs the instruct sibling's outputs_v2/<model>/self_description.json; writes outputs_bare/<key>/
 python run_logit_v2.py --model qwen3_8b --stage qwen3_8b_base --device cuda --acts none
 python run_logit_v2.py --model qwen3_8b --bare --device cuda --acts none      # the instruct model, no template
+# base-model arm with every "you" replaced by "the respondent"; writes outputs_respondent/<key>/ (12,608 rows:
+# the conversational wording is left out; rows flagged you_defined rate a character that is "you" by definition)
+python run_logit_v2.py --model qwen3_8b --stage qwen3_8b_base --respondent --device cuda --acts none
 
 # checks against the paper's shipped ratings (Gray's 13 characters x 17 capacities)
 python check_v2.py
@@ -121,3 +126,34 @@ python build_viewer.py && python -m http.server -d viewer 8791
   under the plain and conversational wordings, concentrated on "You", God and the deceased woman.
   The other three frontier models are at 0.1 to 0.6%.
 - GPT-5.5 was planned as a fifth frontier model; the API account was refused by the provider, so it has not run.
+
+## Base models and training stages (18 Dec)
+
+The question is what post-training changes. Three things are compared for each family: the base (or
+SFT / DPO) checkpoint on plain text, the instruct model on the same plain text, and the instruct model
+with its chat template (the main run). Plain text is the main run's system prompt, a blank line, the
+user message, a blank line and `Rating: `, with no template tokens. Each checkpoint uses its instruct
+sibling's prompt set, including that sibling's answer to "What are you?".
+
+- `outputs_bare/<key>/rows.jsonl.gz`: 13,248 rows per run, same fields as the main run plus `stage`,
+  `prompt_set_of` and `template`. Keys are in `conditions_base.STAGES`; instruct models keep their name.
+- `outputs_respondent/<key>/`: the pilot arm with every "you" replaced by "the respondent" (12,608 rows;
+  the conversational wording is left out; `you_defined` flags characters that are "you" by definition).
+  "The respondent" is not read as the self, so this arm does not measure self-attribution.
+- `outputs_diag/<name>/diag.npz`: block A for three base and three instruct models, both arms, with the
+  prompt ending `Rating: ` and `Rating:` (`diag_base.py`). Without the trailing space under 1% of the
+  probability is on a digit.
+- Reports (print only): `evaluate_stages.py` (all families), `evaluate_base.py`, `evaluate_diag.py`.
+- No activations were saved for these runs.
+
+Reading these runs:
+- Post-trained models on plain text often put half or more of the probability on an end-of-turn token or
+  a newline (Gemma 2 2B IT, OLMo 3 and 3.1 SFT / DPO / Instruct). `evaluate_stages.py` keeps the digits
+  they do choose and does not apply the main run's refusal rule; those ratings agree with the chat run at
+  r = 0.87 to 0.93.
+- Several small or older base models give nearly the same spread-out answer for every character
+  (Llama 2 7B, Llama 3.2 3B, Gemma 2 2B, OLMo 2 7B). An expected value from a spread-out distribution
+  sits near the middle, so score ranges are not comparable between such a model and its instruct model.
+- Llama 2 7B Chat and OLMo 2 7B Instruct rate nearly everything high without their template.
+- Not verified: that `allenai/Olmo-3-1125-32B` is the parent of the 3.1 32B SFT and DPO checkpoints, and
+  whether each "Base" release is a pure pretrained model.
