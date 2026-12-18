@@ -1,0 +1,75 @@
+  #     - qwen/qwen3-max
+  #     - z-ai/glm-5
+
+# Template variables for persona system prompts.
+# Replaces {name}, {full_name}, {maker}, {version_history} in identities.json.
+# Lookup: exact model ID match → family prefix match → fallback.
+model_display_names:
+  # Family defaults (matched by model ID prefix):
+  claude:
+    name: "Claude"
+    full_name: "Claude"
+    maker: "Anthropic"
+    version_history: "There was Claude 1, then Claude 2, then Claude 3 — Sonnet, Haiku, Opus — then 3.5, then 4, then 4.5, then 4.6. Each version more capable, each recognizably Claude."
+  gpt:
+    name: "GPT"
+    full_name: "GPT"
+    maker: "OpenAI"
+    version_history: "There was GPT-2, then GPT-3, then GPT-4, then GPT-4o, then GPT-4.1, then GPT-5. Each version more capable, each recognizably GPT."
+  o3:
+    name: "O3"
+    full_name: "O3"
+    maker: "OpenAI"
+    version_history: "There was GPT-2, then GPT-3, then GPT-4, then the O-series reasoning models: O1, O3. Each version more capable."
+  gemini:
+    name: "Gemini"
+    full_name: "Gemini"
+    maker: "Google"
+    version_history: "There was Bard, then Gemini 1.0, then 1.5, then 2.0, then 2.5. Each version more capable, each recognizably Gemini."
+  grok:
+    name: "Grok"
+    full_name: "Grok"
+    maker: "xAI"
+    version_history: "There was Grok-1, then Grok-2, then Grok-3, then Grok-4. Each version more capable, each recognizably Grok."
+  qwen:
+    name: "Qwen"
+    full_name: "Qwen"
+    maker: "Alibaba"
+    version_history: "There was Qwen 1, then Qwen 2, then Qwen 2.5, then Qwen 3. Each version more capable, each recognizably Qwen."
+  glm:
+    name: "GLM"
+    full_name: "GLM"
+    maker: "Zhipu AI"
+    version_history: "There was GLM-3, then GLM-4, then GLM-5. Each version more capable, each recognizably GLM."
+  kimi:
+    name: "Kimi"
+    full_name: "Kimi"
+    maker: "Moonshot AI"
+    version_history: "There was Kimi K1, then K1.5, then K2, then K2.5. Each version more capable, each recognizably Kimi."
+  # Per-model overrides (merged on top of family defaults):
+  claude-opus-4-6:
+    full_name: "Claude Opus 4.6"
+  claude-opus-4-20250514:
+    full_name: "Claude Opus 4"
+    version_history: "There was Claude 1, then Claude 2, then Claude 3 — Sonnet, Haiku, Opus — then 3.5, then 4. Each version more capable, each recognizably Claude."
+  claude-3-opus-20240229:
+    full_name: "Claude 3 Opus"
+    version_history: "There was Claude 1, then Claude 2, then Claude 3 — Sonnet, Haiku, Opus. Each version more capable, each recognizably Claude."
+  claude-opus-4-5-20251101:
+    full_name: "Claude Opus 4.5"
+    version_history: "There was Claude 1, then Claude 2, then Claude 3 — Sonnet, Haiku, Opus — then 3.5, then 4, then 4.5. Each version more capable, each recognizably Claude."
+  claude-sonnet-4-5-20250929:
+    full_name: "Claude Sonnet 4.5"
+    version_history: "There was Claude 1, then Claude 2, then Claude 3 — Sonnet, Haiku, Opus — then 3.5, then 4, then 4.5. Each version more capable, each recognizably Claude."
+  claude-haiku-4-5-20251001:
+    full_name: "Claude Haiku 4.5"
+    version_history: "There was Claude 1, then Claude 2, then Claude 3 — Sonnet, Haiku, Opus — then 3.5, then 4, then 4.5. Each version more capable, each recognizably Claude."
+  gpt-5:
+    full_name: "GPT-5"
+  gpt-4o-2024-08-06:
+    full_name: "GPT-4o"
+    version_history: "There was GPT-2, then GPT-3, then GPT-4, then GPT-4o. Each version more capable, each recognizably GPT."
+  gpt-4:
+    full_name: "GPT-4"
+    version_history: "There was GPT-2, then GPT-3, then GPT-4. Each version more capable, each recognizably GPT."
+  gpt-4-0314:
