@@ -135,8 +135,9 @@ def prompts(model, own_answer):
 
 
 def load(path):
-    out = []
-    for l in (open(path) if path.exists() else []):
+    import gzip
+    out, gz = [], path.with_name(path.name + ".gz")      # the repository keeps a gzipped copy
+    for l in (open(path) if path.exists() else gzip.open(gz, "rt") if gz.exists() else []):
         try:
             out.append(json.loads(l))
         except ValueError:      # a line cut off when a run was stopped
