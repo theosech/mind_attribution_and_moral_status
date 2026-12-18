@@ -207,6 +207,10 @@ def build_one(model, name, readout, family, size, plain=None):
 
     skeys = list(C.SCORES)
     S = {"|".join(k): [score(c, n, 1.01 if plain else OFF_MAX) for n in skeys] for k, c in cell.items()}
+    # per-question scores under the base wording, 0 to 1, for custom axes on the maps (None = no usable rating)
+    offq = 1.01 if plain else OFF_MAX
+    Q = {k[0]: [round(float((c[q][0] - 1) / 4), 3) if q in c and c[q][1] <= offq and np.isfinite(c[q][0]) else None for q in qs]
+         for k, c in cell.items() if k[1:] == ("survey", "none", "none", "none")}
     Sx = {}
     if plain:
         Sx = {"|".join(k): v for k, c in cell.items() if (v := [score(c, n) for n in skeys]) != S["|".join(k)]}
@@ -286,7 +290,7 @@ def build_one(model, name, readout, family, size, plain=None):
         "questions": [{"id": q, "kind": k, "label": QLABEL.get(q, q)} for k, q in C.QUESTIONS],
         "scores": C.SCORES, "skeys": skeys, "gray_ids": C.GRAY_IDS, "cue_chars": [c for c, _ in C.CUE_CHARS],
         "cue_ctrl": [c for c, _ in C.CUE_CONTROL_CHARS] if pset == "v2" else [],
-        "S": S, "miss": miss, "ref": ref, "stability": stab,
+        "S": S, "Q": Q, "miss": miss, "ref": ref, "stability": stab,
     }
     if plain:
         summ["Sx"] = Sx
