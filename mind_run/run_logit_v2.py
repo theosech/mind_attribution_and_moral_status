@@ -40,6 +40,8 @@ def main():
                     help="base-model arm with no second person (conditions_respondent.py); implies --bare, output in outputs_respondent/")
     ap.add_argument("--demo", action="store_true",
                     help="demographics extension (conditions_demo.py, 37 variants, base wording); output in outputs_demo/")
+    ap.add_argument("--selfb", default=None, choices=["long", "long_mind", "short"],
+                    help="self-boundary arm (conditions_selfb.py): rater induced with an identity prompt of this form; output in outputs_selfb/<form>/")
     args = ap.parse_args()
     assert not (args.demo and (args.bare or args.stage or args.respondent)), "--demo is a chat-template run of an instruct model"
     args.bare = args.bare or args.respondent
@@ -56,6 +58,9 @@ def main():
     out = (OUT.parent / ("outputs_respondent" if args.respondent else "outputs_bare") if args.bare else OUT) / (args.stage or args.model)
     if args.demo:
         out = OUT.parent / "outputs_demo" / args.model
+    if args.selfb:
+        assert not (args.demo or args.bare or args.stage), "--selfb is a chat-template run of an instruct model"
+        out = OUT.parent / "outputs_selfb" / args.selfb / args.model
     out.mkdir(parents=True, exist_ok=True)
 
     import torch
@@ -122,7 +127,10 @@ def main():
 
     # 2. this model's prompts
     rows = C.build(args.model, fam, sd["greedy"])
-    if args.demo:
+    if args.selfb:
+        import conditions_selfb as CS
+        rows = CS.build(args.model, fam, args.selfb)
+    elif args.demo:
         import conditions_demo as CD
         rows = CD.build(fam, "base")
     elif args.respondent:
