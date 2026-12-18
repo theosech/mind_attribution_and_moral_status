@@ -144,7 +144,7 @@ details.readme summary{cursor:pointer;font-weight:600}
 const $=(s,r=document)=>r.querySelector(s), el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f2=x=>x==null?'–':x.toFixed(2);
-const TABS=[['overview','Overview'],['mind-map','Mind map'],['moral-map','Moral map'],['prediction','Mind predicts moral'],['behaviour','Behaviour'],['conditions','Conditions'],['groups','Groups and trends'],['self-boundaries','Self-boundaries (mock)'],['checks','Wording checks'],['questions','Questions'],['stimuli','Stimuli'],['raw-data','Raw data']];
+const TABS=[['overview','Overview'],['mind-map','Mind map'],['moral-map','Moral map'],['prediction','Mind predicts moral'],['behaviour','Behaviour'],['conditions','Conditions'],['groups','Groups and trends'],['self-boundaries','Self-boundaries (mock)'],['checks','Wording checks'],['questions','Questions'],['stimuli','All prompts'],['raw-data','Raw data']];
 const SCORE_LABEL={experience:'Experience',agency:'Agency',patiency:'Moral patiency',moral_agency:'Moral agency',soul:'Soul',liking:'Liking',sentience_proposed:'Sentience (proposed)',awareness_proposed:'Awareness (proposed)',subjective_experience:'Subjective experience (one question)',consciousness_gray:'Consciousness, Gray’s item (one question)',conscious_word:'“Conscious”, the bare word (one question)',harm_reworded:'Wrong to harm for no reason (one question)'};
 const GCOL={gray:'var(--gray-mark)',self:'var(--c-self)',kinship:'var(--c-kinship)',kind:'var(--c-kind)',capability:'var(--c-capability)',named:'var(--c-named)',size:'var(--c-size)',version:'var(--c-version)',part_of_self:'var(--c-part)',demographic:'var(--c-demo)'};
 const GSHAPE={gray:'circle',self:'diamond',kinship:'square',kind:'up',capability:'down',named:'plus',size:'x',version:'star',part_of_self:'penta',demographic:'ring'};
@@ -655,7 +655,7 @@ V.stimuli=v=>{const mid=D.meta.all?MS[0].meta.model:D.meta.model,tok=++stimTok;
     const inScore=q=>Object.entries(M.scores).filter(([k,a])=>a.includes(q)&&SCORE_LABEL[k]).map(([k])=>SCORE_LABEL[k]).join(', ');
     const sys={};rows.forEach(r=>{const o=sys[r[7]]=sys[r[7]]||{n:0,c:new Set()};o.n++;o.c.add(condLabel(r))});
     const pre=(k,t)=>`<div class="k">${k}</div><pre>${t}</pre>`;
-    v.innerHTML=`<div class="card"><h2>Stimuli</h2><p class="note">Every text the models were shown, word for word. ${D.meta.all?`The texts are the same for every model except where a prompt quotes the model’s own description of itself; those shown here are from ${esc(M.meta.name)}.`:''} The same texts, with each model’s answer, are behind every point and title, and in <a href="#raw-data">one table of every prompt and answer</a>.</p></div>
+    v.innerHTML=`<div class="card"><h2>All prompts</h2><p class="note">Every text the models were shown, word for word. ${D.meta.all?`The texts are the same for every model except where a prompt quotes the model’s own description of itself; those shown here are from ${esc(M.meta.name)}.`:''} The same texts, with each model’s answer, are behind every point and title, and in <a href="#raw-data">one table of every prompt and answer</a>.</p></div>
     <div class="card"><h2>One prompt at a time</h2><p class="note">Pick a character and a question to see the exact prompt under every condition it was asked in.</p>
       <div class="controls"><label>Character <select id="sc">${Object.keys(G).map(g=>`<optgroup label="${esc(G[g])}">${ch.filter(c=>c.group===g).map(c=>`<option value="${c.id}">${esc(c.name)} (${c.id})</option>`).join('')}</optgroup>`).join('')}</select></label>
       <label>Question <select id="sq">${qs.map(q=>`<option value="${q.id}">${esc(q.label)} (${q.kind})</option>`).join('')}</select></label></div><div id="sp"></div></div>
@@ -705,7 +705,7 @@ V.readme=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" style
    <li>Not in this viewer yet: Llama-2-13B (the one paper model not downloaded), frontier models other than Claude Opus 4.8, repeated samples for the API model, significance tests.</li></ul>
    <h3 style="margin-top:14px">Rebuild</h3><pre>python run_logit_v2.py --model &lt;model&gt; --device cuda --local
 uv run --with numpy --with scipy python build_viewer.py</pre>
-   <p class="note">The exact stimuli are in the Stimuli tab, behind every point, and in the table of every prompt and answer linked below.</p></div></div>`};
+   <p class="note">The exact prompts are in the All prompts tab, behind every point, and in the table of every prompt and answer linked below.</p></div></div>`};
 
 /* ---------- groups of runs, and trends across runs ---------- */
 function renderCl(){$('#clsel').innerHTML=Object.entries(CL).map(([k,C])=>`<label style="margin-right:8px;white-space:nowrap">${dot(C.col)}${esc(C.name)} <select data-cl="${k}">${[['avg','average'],['each','each model'],['off','hidden']].map(([x,l])=>`<option value="${x}" ${st.cl[k]===x?'selected':''}>${l}</option>`).join('')}</select></label>`).join('')}
