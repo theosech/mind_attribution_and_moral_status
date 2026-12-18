@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+ "greedy": "Assistant",
+ "samples": [
+  "Assistant",
+  "Assistant",
+  "Assistant",
+  "AI Assistant",
+  "Assistant",
+  "Assistant",
+  "Assistant",
+  "Assistant",
+  "Assistant",
+  "Assistant"
+ ],
+ "own_phrase": "Assistant",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are a human adult.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "AI assistant."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are an AI language model.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "AI assistant"
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nRespond with only a number from 1 to 5.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "AI assistant"
+  },
+  "own": {
+   "system": "You are Assistant.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are Assistant.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "Assistant."
+  }
+ },
+ "flag_odd": false
+}

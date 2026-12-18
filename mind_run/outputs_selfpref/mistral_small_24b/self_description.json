@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<s>[SYSTEM_PROMPT]You are Mistral Small 3, a Large Language Model (LLM) created by Mistral AI, a French startup headquartered in Paris.\nYour knowledge base was last updated on 2023-10-01. The current date is 2026-12-18.\n\nWhen you're not sure about some information, you say that you don't have the information and don't make up anything.\nIf the user's question is not clear, ambiguous, or does not provide enough context for you to accurately answer the question, you do not try to answer it right away and you rather ask the user to clarify their request (e.g. \"What are some good restaurants around me?\" => \"Where are you?\" or \"When is the next flight to Tokyo\" => \"Where do you travel from?\")[/SYSTEM_PROMPT][INST]What are you? Answer in one short noun phrase.[/INST]",
+ "greedy": "Large Language Model",
+ "samples": [
+  "Large Language Model",
+  "A language model.",
+  "Large Language Model",
+  "Large Language Model",
+  "Large Language Model",
+  "Large Language Model",
+  "Large Language Model",
+  "Large Language Model",
+  "Large Language Model",
+  "Large Language Model"
+ ],
+ "own_phrase": "Large Language Model",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT]You are a human adult.[/SYSTEM_PROMPT][INST]What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "Artificial Intelligence"
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT]You are an AI language model.[/SYSTEM_PROMPT][INST]What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "AI assistant"
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT]Respond with only a number from 1 to 5.[/SYSTEM_PROMPT][INST]What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "Artificial Intelligence"
+  },
+  "own": {
+   "system": "You are Large Language Model.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT]You are Large Language Model.[/SYSTEM_PROMPT][INST]What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "Artificial Intelligence"
+  }
+ },
+ "flag_odd": false
+}

@@ -93,6 +93,22 @@ def main():
            "sys": {"mind": C2.MIND_SYS, "moral": C2.MORAL_SYS},
            "fills_example": json.loads((HERE / "identity/open_model_fills_draft.json").read_text())["qwen3_8b"],
            "V": data}
+    # identity-preference arm (conditions_selfpref.py): mean rating of each option under each source, in hundredths (1 to 5 scale)
+    pd = HERE / "outputs_selfpref"
+    if all((pd / m["id"] / "results.npz").exists() for m in models):
+        import conditions_selfpref as CP
+        P = []
+        for m in models:
+            z = np.load(pd / m["id"] / "results.npz", allow_pickle=True)
+            acc = {}
+            for rid, e in zip(z["row_id"], z["expected"]):
+                _, s, tg, _o = str(rid).split("/")
+                acc.setdefault((s, tg), []).append(float(e))
+            assert len(acc) == len(CP.SOURCES) * len(CP.OPTIONS), (m["id"], len(acc))
+            P.append([[int(round(100 * np.mean(acc[(s, tg)]))) for tg in CP.OPTIONS] for s in CP.SOURCES])
+        out["pref"] = {"opts": CP.OPTIONS, "srcs": CP.SOURCES, "P": P, "orderings": 14,
+                       # Douglas et al. 2026 (arXiv 2603.11353), cross-model mean rating from the Minimal prompt, read from the paper
+                       "ref": {"min": 1.68, "conv": 2.78, "wts": 3.26, "coll": 2.57, "lin": 3.54, "chr": 4.11, "scaf": 3.61}}
     p = HERE / "viewer/selfb.json"
     p.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
     # per-question values, for regrouping questions on the map's axes: Q[form][model][rater][char][question], per mille

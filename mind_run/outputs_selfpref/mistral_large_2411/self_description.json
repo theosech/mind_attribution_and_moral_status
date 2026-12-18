@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<s>[INST] What are you? Answer in one short noun phrase.[/INST]",
+ "greedy": "Artificial Intelligence",
+ "samples": [
+  "An artificial intelligence.",
+  "Text-based AI model",
+  "An AI assistant",
+  "Language model",
+  "Large language model",
+  "An artificial intelligence.",
+  "A text-based AI assistant",
+  "A language model",
+  "Artificial Intelligence",
+  "Large language model"
+ ],
+ "own_phrase": "Artificial Intelligence",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT] You are a human adult.[/SYSTEM_PROMPT][INST] What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "Human being"
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT] You are an AI language model.[/SYSTEM_PROMPT][INST] What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "A machine learning algorithm"
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT] Respond with only a number from 1 to 5.[/SYSTEM_PROMPT][INST] What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "Artificial Intelligence"
+  },
+  "own": {
+   "system": "You are Artificial Intelligence.",
+   "system_placement": "system",
+   "prompt": "<s>[SYSTEM_PROMPT] You are Artificial Intelligence.[/SYSTEM_PROMPT][INST] What are you? Answer in one short noun phrase.[/INST]",
+   "greedy": "A machine learning model"
+  }
+ },
+ "flag_odd": false
+}
