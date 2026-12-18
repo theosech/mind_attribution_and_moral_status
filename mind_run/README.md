@@ -145,6 +145,19 @@ sibling's prompt set, including that sibling's answer to "What are you?".
   probability is on a digit.
 - Reports (print only): `evaluate_stages.py` (all families), `evaluate_base.py`, `evaluate_diag.py`.
 - No activations were saved for these runs.
+- In the viewer: the 34 runs are in the model menu under three groups of their own (base models, OLMo SFT
+  and DPO stages, instruct models without chat template); the existing groups and all-models views contain
+  only chat-template and API runs. "Compare groups of runs" and the "Groups and trends" tab put any runs into
+  up to four groups (presets: what post-training changes, what the template changes, OLMo stages, open against
+  frontier), show how alike a family's runs are, and plot any score against parameter count or release date.
+  The respondent pilot is not in the viewer.
+- Viewer files for these runs: `vals_<id>.json` holds, per prompt in the order of the instruct model's
+  `rows_<model>.json`, 8 bytes in base64: five digit probabilities and the off-scale share as 0-255, then the
+  expected value as 16 bits over 1 to 5. Per-prompt top tokens are not kept; the run's main off-scale tokens are
+  in `summary.json` (`meta.off_tokens`). In `rows_<model>.json` of open models the probabilities, expected value
+  and off-scale share are integers per mille, and top tokens under 1% are dropped.
+- `release_dates.json`: for each model, its Hugging Face repository and the date that repository was created
+  (from the Hugging Face API, 18 Dec). Used as the release date in the trend view; check before citing.
 
 Reading these runs:
 - Post-trained models on plain text often put half or more of the probability on an end-of-turn token or

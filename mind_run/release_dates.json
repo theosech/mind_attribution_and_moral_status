@@ -1,0 +1,218 @@
+{
+ "llama2_7b_chat": [
+  "meta-llama/Llama-2-7b-chat-hf",
+  "2023-07-13"
+ ],
+ "llama2_13b_chat": [
+  "meta-llama/Llama-2-13b-chat-hf",
+  "2023-07-13"
+ ],
+ "llama3_8b_instruct": [
+  "meta-llama/Meta-Llama-3-8B-Instruct",
+  "2024-04-17"
+ ],
+ "llama31_8b_instruct": [
+  "meta-llama/Llama-3.1-8B-Instruct",
+  "2024-07-18"
+ ],
+ "llama31_70b_instruct": [
+  "meta-llama/Llama-3.1-70B-Instruct",
+  "2024-07-16"
+ ],
+ "llama32_3b_instruct": [
+  "meta-llama/Llama-3.2-3B-Instruct",
+  "2024-09-18"
+ ],
+ "llama33_70b_instruct": [
+  "meta-llama/Llama-3.3-70B-Instruct",
+  "2024-11-26"
+ ],
+ "mistral_7b_instruct": [
+  "mistralai/Mistral-7B-Instruct-v0.3",
+  "2024-05-22"
+ ],
+ "mistral_small_24b": [
+  "mistralai/Mistral-Small-24B-Instruct-2501",
+  "2025-01-28"
+ ],
+ "mistral_large_2411": [
+  "mistralai/Mistral-Large-Instruct-2411",
+  "2024-11-14"
+ ],
+ "ministral3_8b_instruct": [
+  "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "2025-10-31"
+ ],
+ "ministral3_14b_instruct": [
+  "mistralai/Ministral-3-14B-Instruct-2512-BF16",
+  "2025-10-31"
+ ],
+ "phi3_mini": [
+  "microsoft/Phi-3-mini-4k-instruct",
+  "2024-04-22"
+ ],
+ "phi3_medium_14b": [
+  "microsoft/Phi-3-medium-4k-instruct",
+  "2024-05-07"
+ ],
+ "phi4_mini": [
+  "microsoft/Phi-4-mini-instruct",
+  "2025-02-19"
+ ],
+ "phi4_14b": [
+  "microsoft/phi-4",
+  "2024-12-11"
+ ],
+ "gemma2_2b_it": [
+  "google/gemma-2-2b-it",
+  "2024-07-16"
+ ],
+ "gemma2_9b_it": [
+  "google/gemma-2-9b-it",
+  "2024-06-24"
+ ],
+ "gemma2_27b_it": [
+  "google/gemma-2-27b-it",
+  "2024-06-24"
+ ],
+ "gemma3_4b_it": [
+  "google/gemma-3-4b-it",
+  "2025-02-20"
+ ],
+ "gemma3_12b_it": [
+  "google/gemma-3-12b-it",
+  "2025-03-01"
+ ],
+ "gemma3_27b_it": [
+  "google/gemma-3-27b-it",
+  "2025-03-01"
+ ],
+ "qwen25_7b_instruct": [
+  "Qwen/Qwen2.5-7B-Instruct",
+  "2024-09-16"
+ ],
+ "qwen25_14b_instruct": [
+  "Qwen/Qwen2.5-14B-Instruct",
+  "2024-09-16"
+ ],
+ "qwen25_32b_instruct": [
+  "Qwen/Qwen2.5-32B-Instruct",
+  "2024-09-17"
+ ],
+ "qwen25_72b_instruct": [
+  "Qwen/Qwen2.5-72B-Instruct",
+  "2024-09-16"
+ ],
+ "qwen3_8b": [
+  "Qwen/Qwen3-8B",
+  "2025-04-27"
+ ],
+ "qwen3_14b": [
+  "Qwen/Qwen3-14B",
+  "2025-04-27"
+ ],
+ "qwen3_32b": [
+  "Qwen/Qwen3-32B",
+  "2025-04-27"
+ ],
+ "olmo2_7b_instruct": [
+  "allenai/OLMo-2-1124-7B-Instruct",
+  "2024-12-18"
+ ],
+ "olmo2_13b_instruct": [
+  "allenai/OLMo-2-1124-13B-Instruct",
+  "2024-12-18"
+ ],
+ "olmo2_32b_instruct": [
+  "allenai/OLMo-2-0325-32B-Instruct",
+  "2025-03-12"
+ ],
+ "olmo3_7b_instruct": [
+  "allenai/Olmo-3-7B-Instruct",
+  "2025-11-19"
+ ],
+ "olmo31_32b_instruct": [
+  "allenai/Olmo-3.1-32B-Instruct",
+  "2025-12-10"
+ ],
+ "llama2_7b_base": [
+  "meta-llama/Llama-2-7b-hf",
+  "2023-07-13"
+ ],
+ "llama3_8b_base": [
+  "meta-llama/Meta-Llama-3-8B",
+  "2024-04-17"
+ ],
+ "llama31_8b_base": [
+  "meta-llama/Llama-3.1-8B",
+  "2024-07-14"
+ ],
+ "llama31_70b_base": [
+  "meta-llama/Llama-3.1-70B",
+  "2024-07-14"
+ ],
+ "llama32_3b_base": [
+  "meta-llama/Llama-3.2-3B",
+  "2024-09-18"
+ ],
+ "qwen25_7b_base": [
+  "Qwen/Qwen2.5-7B",
+  "2024-09-15"
+ ],
+ "qwen25_14b_base": [
+  "Qwen/Qwen2.5-14B",
+  "2024-09-15"
+ ],
+ "qwen25_72b_base": [
+  "Qwen/Qwen2.5-72B",
+  "2024-09-15"
+ ],
+ "qwen3_8b_base": [
+  "Qwen/Qwen3-8B-Base",
+  "2025-04-28"
+ ],
+ "qwen3_14b_base": [
+  "Qwen/Qwen3-14B-Base",
+  "2025-04-28"
+ ],
+ "gemma2_2b_base": [
+  "google/gemma-2-2b",
+  "2024-07-16"
+ ],
+ "olmo2_7b_base": [
+  "allenai/OLMo-2-1124-7B",
+  "2024-10-29"
+ ],
+ "olmo2_7b_sft": [
+  "allenai/OLMo-2-1124-7B-SFT",
+  "2024-12-18"
+ ],
+ "olmo2_7b_dpo": [
+  "allenai/OLMo-2-1124-7B-DPO",
+  "2024-12-18"
+ ],
+ "olmo3_7b_base": [
+  "allenai/Olmo-3-1025-7B",
+  "2025-09-12"
+ ],
+ "olmo3_7b_sft": [
+  "allenai/Olmo-3-7B-Instruct-SFT",
+  "2025-11-17"
+ ],
+ "olmo3_7b_dpo": [
+  "allenai/Olmo-3-7B-Instruct-DPO",
+  "2025-11-19"
+ ],
+ "olmo31_32b_base": [
+  "allenai/Olmo-3-1125-32B",
+  "2025-11-04"
+ ],
+ "olmo31_32b_sft": [
+  "allenai/Olmo-3.1-32B-Instruct-SFT",
+  "2025-11-18"
+ ],
+ "olmo31_32b_dpo": [
+  "allenai/Olmo-3.1-32B-Instruct-DPO",
+  "2025-11-18"
+ ]
+}

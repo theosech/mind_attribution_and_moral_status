@@ -13,7 +13,15 @@ Writes into viewer/:
 Open models come from the v2 prompt set (outputs_v2_cluster/<model>, 13,248 rows). Claude Opus 4.8 is
 the one API run so far and used the first prompt set (outputs/claude_opus_4_8, generation readout).
 Scores use the paper's refusal rule (off-scale > 0.5 left out) and (x - 1) / 4.
+
+Plain-text runs (outputs_bare/<key>: base, SFT and DPO checkpoints, and instruct models without their chat
+template) have the same prompts in the same order as the chat run of their instruct model, so each gets
+only vals_<id>.json: per prompt 8 bytes (five digit probabilities and the off-scale share as 0-255, the
+expected value as 16 bits), base64. Their scores keep the digits the model does choose (no refusal rule);
+the scores under the refusal rule are stored as "Sx" where they differ.
 """
+import base64
+import re
 import json
 import shutil
 from pathlib import Path
@@ -22,6 +30,7 @@ import numpy as np
 
 import conditions as C1
 import conditions_v2 as C2
+import conditions_base as CB
 from utils import data  # noqa: E402
 from utils.entities import GRAY_ET_AL_SCORES, ENTITY_NAMES, CAPACITY_PROMPTS  # noqa: E402
 from utils.models import MODELS, MODEL_LIST, FAMILY_OF, SIZE_OF  # noqa: E402
@@ -44,6 +53,27 @@ GROUP_LABEL = {"gray": "Gray's 13", "self": "Self wordings", "kinship": "Kinship
                "capability": "Capability", "named": "Named models", "size": "Size", "version": "Version of the rater",
                "part_of_self": "Parts of the self", "demographic": "Demographics"}
 FAMILY_LABEL = {"LLaMA": "Llama"}
+
+PLAIN_DIR = HERE / "outputs_bare"
+STAGE_NAME = {"base": "base", "sft": "SFT stage", "dpo": "DPO stage"}
+PARAMS_B = {"phi3_mini": 3.8, "phi4_mini": 3.8, "mistral_large_2411": 123}
+# models of about the same size from one developer, in release order (for the release-date trend)
+GEN_LINES = {"Llama 7-8B": ["llama2_7b_chat", "llama3_8b_instruct", "llama31_8b_instruct"],
+             "Llama 70B": ["llama31_70b_instruct", "llama33_70b_instruct"],
+             "Qwen 7-8B": ["qwen25_7b_instruct", "qwen3_8b"], "Qwen 14B": ["qwen25_14b_instruct", "qwen3_14b"],
+             "Qwen 32B": ["qwen25_32b_instruct", "qwen3_32b"],
+             "OLMo 7B": ["olmo2_7b_instruct", "olmo3_7b_instruct"], "OLMo 32B": ["olmo2_32b_instruct", "olmo31_32b_instruct"],
+             "Phi mini": ["phi3_mini", "phi4_mini"], "Phi 14B": ["phi3_medium_14b", "phi4_14b"],
+             "Gemma 27B": ["gemma2_27b_it", "gemma3_27b_it"], "Mistral 7-8B": ["mistral_7b_instruct", "ministral3_8b_instruct"]}
+GEN_OF = {m: k for k, v in GEN_LINES.items() for m in v}
+RELEASED = {k: v[1] for k, v in json.loads((HERE / "release_dates.json").read_text()).items()}
+SIG, EXPECTED = {}, {}
+
+
+def params_b(key):
+    m = re.search(r"_(\d+(?:\.\d+)?)b", key)
+    return PARAMS_B.get(key) or (float(m.group(1)) if m else None)
+
 
 TEXTS, TIX = [], {}
 
@@ -105,7 +135,7 @@ def api_rows(model):
     return rows, sd, {"calls": int(sum(n)), "cost": round(cost, 2), "reasoning": G.MODELS[model]["reasoning"]}
 
 
-def build_one(model, name, readout, family, size):
+def build_one(model, name, readout, family, size, plain=None):
     api = None
     if readout == "generation" and not model.endswith("_v1"):
         rows, sd, api = api_rows(model)
@@ -115,12 +145,12 @@ def build_one(model, name, readout, family, size):
         if len(rows) != 13248:
             print(f"  PARTIAL: {model} has {len(rows)} of 13248 rows")
     elif readout == "logit":
-        run = HERE / "outputs_v2_cluster" / model
+        run = PLAIN_DIR / plain["dir"] if plain else HERE / "outputs_v2_cluster" / model
         rows = read_rows(run)
         sd = json.loads((run / "self_description.json").read_text())
         t = json.loads((run / "timing.json").read_text())
         C = C2
-        chars = C.characters(model, sd["own_phrase"])
+        chars = C.characters(plain["pair"] if plain else model, sd["own_phrase"])
         assert len(rows) == 13248, (model, len(rows))
     else:
         rows, chars, old = generation_rows()
@@ -133,7 +163,9 @@ def build_one(model, name, readout, family, size):
 
     # A character-condition is (character, wording, rater, cue); the same one can sit in two blocks with
     # the identical prompt, and is then kept once.
-    R, cell, dup = [], {}, 0
+    R, cell, dup, packed, sig = [], {}, 0, bytearray(), []
+    if readout == "logit":
+        EXPECTED[model] = {r["row_id"]: r["expected"] for r in rows}
     for r in rows:
         key = (r["char_id"], r["wording"], r["rater"], r["cue_rel"], r["cue_exp"])
         c = cell.setdefault(key, {})
@@ -142,17 +174,31 @@ def build_one(model, name, readout, family, size):
             dup += 1
             continue
         c[r["q_id"]] = (r["expected"], r["off_scale"])
+        head = [BLOCKS.index(r["block"]), cidx[r["char_id"]], qidx[r["q_id"]], WORDINGS.index(r["wording"]),
+                RATERS.index(r["rater"]), RELS.index(r["cue_rel"]), EXPS.index(r["cue_exp"]), T(r["system"]), T(r["user"])]
         if readout == "logit":
-            top = [[tk, round(pp, 3)] for tk, pp in r["top20"][:5] if pp >= 0.0005] or [[r["top20"][0][0], round(r["top20"][0][1], 3)]]
+            sig.append(tuple(head))
+        if plain:
+            e = r["expected"] if np.isfinite(r["expected"]) else 1.0
+            e16 = int(round(min(max((e - 1) / 4, 0), 1) * 65535))
+            packed += bytes([int(round(min(max(x, 0), 1) * 255)) for x in r["probs_1to5_raw"]]
+                            + [int(round(min(max(r["off_scale"], 0), 1) * 255)), e16 >> 8, e16 & 255])
+            R.append(head)
+            continue
+        if readout == "logit":      # numbers as integers per mille; top tokens under 1% dropped
+            top = [[tk, round(pp, 3)] for tk, pp in r["top20"][:5] if pp >= 0.01] or [[r["top20"][0][0], round(r["top20"][0][1], 3)]]
+            R.append(head + [[int(round(x * 1000)) for x in r["probs_1to5_raw"]], int(round(r["expected"] * 1000)),
+                             int(round(max(r["off_scale"], 0) * 1000)), top])
         else:
-            top = r["top20"][:4]
-        R.append([BLOCKS.index(r["block"]), cidx[r["char_id"]], qidx[r["q_id"]], WORDINGS.index(r["wording"]),
-                  RATERS.index(r["rater"]), RELS.index(r["cue_rel"]), EXPS.index(r["cue_exp"]),
-                  T(r["system"]), T(r["user"]), [round(x, 3) for x in r["probs_1to5_raw"]], round(r["expected"], 3),
-                  round(max(r["off_scale"], 0), 3), top])
+            R.append(head + [[round(x, 3) for x in r["probs_1to5_raw"]], round(r["expected"], 3),
+                             round(max(r["off_scale"], 0), 3), r["top20"][:4]])
+    if readout == "logit":
+        SIG[model] = sig
+    if plain:
+        assert sig == SIG[plain["pair"]], f"{model}: prompts differ from the chat run of {plain['pair']}"
 
-    def score(c, n):
-        v = [c[k][0] if k in c and c[k][1] <= OFF_MAX else np.nan for k in C.SCORES[n]]
+    def score(c, n, off_max=OFF_MAX):
+        v = [c[k][0] if k in c and c[k][1] <= off_max and np.isfinite(c[k][0]) else np.nan for k in C.SCORES[n]]
         if n in ("patiency", "moral_agency") and not np.all(np.isfinite(v)):
             return None
         if not np.any(np.isfinite(v)):
@@ -160,7 +206,10 @@ def build_one(model, name, readout, family, size):
         return round(float((np.nanmean(v) - 1) / 4), 4)
 
     skeys = list(C.SCORES)
-    S = {"|".join(k): [score(c, n) for n in skeys] for k, c in cell.items()}
+    S = {"|".join(k): [score(c, n, 1.01 if plain else OFF_MAX) for n in skeys] for k, c in cell.items()}
+    Sx = {}
+    if plain:
+        Sx = {"|".join(k): v for k, c in cell.items() if (v := [score(c, n) for n in skeys]) != S["|".join(k)]}
 
     # refused prompts on Gray's 13 per condition (for the wording-checks table)
     miss = {}
@@ -171,7 +220,7 @@ def build_one(model, name, readout, family, size):
             m[1] += len(c)
 
     ref, L, rep = {}, None, None
-    if readout == "logit":
+    if readout == "logit" and not plain:
         d = data.exp1_logit(model)
         caps, ents = [str(x) for x in d["capacity_keys"]], [str(x) for x in d["entity_keys"]]
         L = d["expected_per_cell"].astype(float)
@@ -208,6 +257,19 @@ def build_one(model, name, readout, family, size):
             stab[q][k] = [None if r is None else round(r, 3), round(float((v[ok] - b[ok]).mean()), 3) if ok.any() else None]
 
     pset = "v1" if model.endswith("_v1") else "v2"
+    extra = {"stage": plain["stage"] if plain else "instruct", "format": "plain" if plain else "chat" if readout == "logit" else "api",
+             "pair": plain["pair"] if plain else model}
+    if readout == "logit":
+        ex = np.array([r["expected"] for r in rows], float)
+        extra["digit_share"] = round(float(np.mean([1 - max(r["off_scale"], 0) for r in rows])), 3)
+        extra["spread"] = round(float(np.nanstd(ex)), 3)
+    if plain:
+        off = {}
+        for r in rows:
+            for tk, pp in r["top20"]:
+                if tk.strip() not in ("1", "2", "3", "4", "5"):
+                    off[tk] = off.get(tk, 0) + pp / len(rows)
+        extra["off_tokens"] = [[tk, round(pp, 3)] for tk, pp in sorted(off.items(), key=lambda q: -q[1])[:4] if pp >= 0.005]
     summ = {
         "meta": {"model": model, "name": name, "readout": readout, "family": family, "size": size, "pset": pset,
                  "hf_id": rows[0]["hf_id"], "revision": rows[0]["revision"], "date": rows[0]["date"],
@@ -219,15 +281,20 @@ def build_one(model, name, readout, family, size):
                  "self_description": sd["greedy"] if sd else None, "own_phrase": sd["own_phrase"] if sd else None,
                  "self_under_rater": {k: v["greedy"] for k, v in sd["under_rater"].items()} if sd else None,
                  "replication_max_diff": rep[0] if rep else None, "replication_mean_diff": rep[1] if rep else None,
-                 "censored": int(sum(r["off_scale"] > OFF_MAX for r in rows)), "api": api},
+                 "censored": int(sum(r["off_scale"] > OFF_MAX for r in rows)), "api": api, **extra},
         "chars": [{"id": c[0], "group": c[1], "name": c[2], "desc": c[3]} for c in chars],
         "questions": [{"id": q, "kind": k, "label": QLABEL.get(q, q)} for k, q in C.QUESTIONS],
         "scores": C.SCORES, "skeys": skeys, "gray_ids": C.GRAY_IDS, "cue_chars": [c for c, _ in C.CUE_CHARS],
         "cue_ctrl": [c for c, _ in C.CUE_CONTROL_CHARS] if pset == "v2" else [],
         "S": S, "miss": miss, "ref": ref, "stability": stab,
     }
-    f = VDIR / f"rows_{model}.json"
-    f.write_text(json.dumps(R, separators=(",", ":"), ensure_ascii=False))
+    if plain:
+        summ["Sx"] = Sx
+        f = VDIR / f"vals_{model}.json"
+        f.write_text(json.dumps({"n": len(R), "b64": base64.b64encode(bytes(packed)).decode()}))
+    else:
+        f = VDIR / f"rows_{model}.json"
+        f.write_text(json.dumps(R, separators=(",", ":"), ensure_ascii=False))
     print(f"{model:26s} {len(R):6d} rows shown ({dup} repeats), {len(S)} conditions, {summ['meta']['censored']:4d} without a rating, "
           f"{f.stat().st_size / 1e6:.1f} MB")
     return summ
@@ -235,7 +302,7 @@ def build_one(model, name, readout, family, size):
 
 def main():
     VDIR.mkdir(exist_ok=True)
-    for old in list(VDIR.glob("data*.json")) + list(VDIR.glob("rows_*.json")):
+    for old in list(VDIR.glob("data*.json")) + list(VDIR.glob("rows_*.json")) + list(VDIR.glob("vals_*.json")):
         old.unlink()
     shown = [(m, MODELS[m]["label"] + (" (4-bit)" if MODELS[m].get("quant_4bit") else ""), "logit",
               FAMILY_LABEL.get(FAMILY_OF[m], FAMILY_OF[m]), SIZE_OF[m])
@@ -245,16 +312,47 @@ def main():
               if list((HERE / "outputs_v2_api" / m).glob("samples.jsonl*"))]
     shown.append(("claude_opus_4_8_v1", "Claude Opus 4.8 (first prompt set)", "generation", "Claude", None))
     summ = {m: build_one(m, n, ro, fam, sz) for m, n, ro, fam, sz in shown}
+    info = {m: {"stage": "instruct", "format": "chat" if ro == "logit" else "api", "access": "open" if ro == "logit" else "frontier",
+                "pair": m, "enc": "pm" if ro == "logit" else "", "menu": ""} for m, n, ro, fam, sz in shown}
+    # plain-text runs: the base, SFT and DPO checkpoints, then the instruct models without their template
+    plain = [(k, sib, st) for k, (_, sib, st) in CB.STAGES.items()] + [(f"{m}__plain", m, "instruct") for m in sorted({v[1] for v in CB.STAGES.values()}, key=MODEL_LIST.index)]
+    for key, sib, st in plain:
+        d = key.replace("__plain", "")
+        if not list((PLAIN_DIR / d).glob("rows.jsonl*")) or sib not in summ:
+            print(f"  not built yet: {key}")
+            continue
+        lab = MODELS[sib]["label"]
+        stem = re.sub(r"[- ](instruct|chat|it)$", "", lab, flags=re.I)
+        name = f"{lab}, no chat template" if st == "instruct" else f"{stem}, {STAGE_NAME[st]}"
+        fam = FAMILY_LABEL.get(FAMILY_OF[sib], FAMILY_OF[sib])
+        summ[key] = build_one(key, name, "logit", fam, SIZE_OF[sib], plain={"dir": d, "pair": sib, "stage": st})
+        shown.append((key, name, "logit", fam, SIZE_OF[sib]))
+        info[key] = {"stage": st, "format": "plain", "access": "open", "pair": sib, "enc": "",
+                     "menu": "tmpl" if st == "instruct" else "base" if st == "base" else "stage"}
+    for m in info:
+        sib = info[m]["pair"]
+        info[m].update(params_b=params_b(sib), released=RELEASED.get(m.replace("__plain", "")), series=sib.split("_")[0],
+                       gen_line=GEN_OF.get(sib))
+    # agreement between the runs of one instruct model: correlation of the expected ratings, prompt by prompt
+    agree = {}
+    for sib in sorted({i["pair"] for i in info.values() if i["format"] == "plain"}, key=MODEL_LIST.index):
+        ids = [m for m in info if info[m]["pair"] == sib]
+        common = sorted(set.intersection(*[set(EXPECTED[m]) for m in ids]))
+        X = np.array([[EXPECTED[m][k] for k in common] for m in ids], float)
+        ok = np.all(np.isfinite(X), axis=0)
+        agree[sib] = {"ids": ids, "n": int(ok.sum()), "r": [[round(float(x), 3) for x in row] for row in np.corrcoef(X[:, ok])]}
     out = {"dims": {"block": list(BLOCKS), "wording": WORDINGS, "rater": RATERS, "rel": RELS, "exp": EXPS},
-           "groups": GROUP_LABEL, "models": summ}
+           "groups": GROUP_LABEL, "models": summ, "agree": agree}
     for name, obj in (("summary.json", out), ("texts.json", TEXTS),
-                      ("models.json", [{"id": m, "name": n, "readout": ro, "family": fam, "size": sz} for m, n, ro, fam, sz in shown])):
+                      ("models.json", [{"id": m, "name": n, "readout": ro, "family": fam, "size": sz, **info[m]} for m, n, ro, fam, sz in shown])):
         f = VDIR / name
         f.write_text(json.dumps(obj, separators=(",", ":"), ensure_ascii=False))
         assert "NaN" not in f.read_text().replace("NaNo", "")
         print(f"{name}: {f.stat().st_size / 1e6:.1f} MB")
     shutil.copy(HERE / "viewer_template.html", VDIR / "index.html")
-    print(f"{len(shown)} models, {sum(p.stat().st_size for p in VDIR.iterdir()) / 1e6:.0f} MB in all")
+    total = sum(p.stat().st_size for p in VDIR.iterdir())
+    print(f"{len(shown)} runs, {total / 2**20:.1f} MiB in all")
+    assert total < 63 * 2**20, "over the artifact size limit"
 
 
 if __name__ == "__main__":
