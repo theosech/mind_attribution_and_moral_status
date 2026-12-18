@@ -163,7 +163,9 @@ Reading these runs:
 - Post-trained models on plain text often put half or more of the probability on an end-of-turn token or
   a newline (Gemma 2 2B IT, OLMo 3 and 3.1 SFT / DPO / Instruct). `evaluate_stages.py` keeps the digits
   they do choose and does not apply the main run's refusal rule; those ratings agree with the chat run at
-  r = 0.87 to 0.93.
+  r = 0.87 to 0.93. The viewer applies the paper's rule to these runs by default (no rating when
+  more than half the probability is off the scale; decided 18 Dec), which leaves most scores of these six
+  runs blank; a checkbox switches to the renormalised ratings.
 - Several small or older base models give nearly the same spread-out answer for every character
   (Llama 2 7B, Llama 3.2 3B, Gemma 2 2B, OLMo 2 7B). An expected value from a spread-out distribution
   sits near the middle, so score ranges are not comparable between such a model and its instruct model.
