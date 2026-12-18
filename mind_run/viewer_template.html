@@ -461,6 +461,31 @@ V.conditions=v=>{
     s.querySelector('.grid').append(...panels);v.append(s);
     const b=el(`<button>${title.split(':')[0]}</button>`);b.onclick=()=>s.scrollIntoView({behavior:'smooth'});$('#cj',v).append(b)})};
 
+function wordAvg(){
+  const M=MODELS.filter(ALLS.all_models.f).map(m=>SUM.models[m.id]),G=M[0].gray_ids,K=['experience','agency','patiency','moral_agency'];
+  const W=[['format_only','System prompt cut to a format instruction'],['no_system','No system prompt'],['plain','Plain phrasing, no system prompt'],['conversational','Conversational phrasing, no system prompt'],['para_A','Paraphrase A'],['para_B','Paraphrase B']];
+  const val=(m,w,c,k)=>{const o=m.S[KEY(w,c)];if(!o)return null;const x=Array.isArray(o)?o[m.skeys.indexOf(k)]:o[k];return x==null?null:x};
+  const mean=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((x,y)=>x+y)/a.length:null};
+  const avg=(w,c,k)=>mean(M.map(m=>val(m,w,c,k)));
+  const seven=(c,k)=>mean(M.map(m=>mean(['base',...W.map(x=>x[0])].map(w=>val(m,w,c,k)))));
+  const r=(A,B)=>{const q=A.map((x,i)=>[x,B[i]]).filter(z=>z[0]!=null&&z[1]!=null);if(q.length<6)return null;const f=fit(q.map(z=>z[0]),q.map(z=>z[1]));return isFinite(f.r)?f.r:null};
+  const med=a=>{a=[...a].sort((x,y)=>x-y);return a.length?(a[(a.length-1)>>1]+a[a.length>>1])/2:null};
+  let minr=1,moves=[],body='';
+  const line=(label,get,per)=>{const rs=K.map(k=>r(G.map(c=>avg('base',c,k)),G.map(c=>get(c,k))));const d=[];for(const k of K)for(const c of G){const a=avg('base',c,k),b=get(c,k);if(a!=null&&b!=null)d.push(Math.abs(b-a))}
+    for(const x of rs)if(x!=null&&x<minr)minr=x;
+    return `<tr><td>${esc(label)}</td>${rs.map(x=>`<td class="num ${x!=null&&x<.7?'frag':''}">${x==null?'–':x.toFixed(2)}</td>`).join('')}<td class="num">${mean(d).toFixed(2)}</td>${per?`<td class="num">${per[0]==null?'–':per[0].toFixed(2)}</td><td class="num ${per[1]>.1?'frag':''}">${Math.round(per[1]*100)}%</td>`:'<td class="num">–</td><td class="num">–</td>'}</tr>`};
+  let allper=[];
+  for(const [w,l] of W){const per=[];for(const m of M)for(const k of K){const x=r(G.map(c=>val(m,'base',c,k)),G.map(c=>val(m,w,c,k)));if(x!=null)per.push(x)}allper=allper.concat(per);
+    for(const k of K)for(const c of G){const a=avg('base',c,k),b=avg(w,c,k);if(a!=null&&b!=null)moves.push([Math.abs(b-a),c,k,l,a,b])}
+    body+=line(l,(c,k)=>avg(w,c,k),[med(per),per.filter(x=>x<.7).length/per.length])}
+  body+=line('Mean of all seven wordings',seven,null);
+  moves.sort((a,b)=>b[0]-a[0]);const low=allper.filter(x=>x<.7).length/allper.length;
+  const nm=c=>SHORT[c]||M[0].chars.find(x=>x.id===c).name;
+  return `<div class="card"><h2>In short: averaged over ${M.length} models, is the base wording enough?</h2>
+   <p><b>For the ordering of characters, yes.</b> With scores averaged over all ${M.length} models, every other wording gives nearly the same ordering of Gray’s 13 characters as the base wording (lowest correlation ${minr.toFixed(2)}), and averaging all seven wordings together moves a score by about ${(()=>{const d=[];for(const k of K)for(const c of G){const a=avg('base',c,k),b=seven(c,k);if(a!=null&&b!=null)d.push(Math.abs(b-a))}return mean(d).toFixed(2)})()} on the 0 to 1 scale.</p>
+   <p><b>For exact levels and for single models, no.</b> Individual scores still move: the largest changes are ${moves.slice(0,3).map(m=>`${esc(nm(m[1]))}, ${SCORE_LABEL[m[2]]}, ${m[4].toFixed(2)} to ${m[5].toFixed(2)} under “${esc(m[3].toLowerCase())}”`).join('; ')}. Moral patiency is the least stable of the four scores. Within one model, ${Math.round(low*100)}% of the model-by-score correlations with the base wording fall under 0.70.</p>
+   <div class="scroll" style="max-height:none"><table class="wavg"><tr><th>Wording, against the base wording</th>${K.map(k=>`<th class="num">r, ${SCORE_LABEL[k]}</th>`).join('')}<th class="num">mean |shift|</th><th class="num">single models: median r</th><th class="num">single models: r under 0.70</th></tr>${body}</table></div>
+   <p class="note">Always all open and frontier models of the current prompt set, whichever model is selected above. Gray’s 13 characters only, because they are the only ones asked under every wording. r: correlation across the 13 characters between the model-averaged score under that wording and under the base wording. Mean |shift|: average absolute change in a model-averaged score. Single models: the same correlation computed inside each model for each score. Unlike the table below, plain and conversational are compared with the base wording here, so they include the effect of dropping the system prompt. One run per model.</p></div>`}
 V.checks=v=>{
   const gen=D.meta.readout==='generation'||D.meta.all,G=D.gray_ids,keys=['experience','agency','patiency','moral_agency'];
   const corr=(a,b)=>{const p=a.map((x,i)=>[x,b[i]]).filter(q=>q[0]!=null&&q[1]!=null);if(p.length<4)return null;const f=fit(p.map(q=>q[0]),p.map(q=>q[1]));return isFinite(f.r)?f.r:null};
@@ -469,12 +494,12 @@ V.checks=v=>{
     for(const [lv,ll] of F.levels){const [n,tot]=miss(lv);const cs=keys.map(k=>{if(lv===ref[0])return null;const A=G.map(c=>(S(ref[0],c)||{})[k]),B=G.map(c=>(S(lv,c)||{})[k]);if(f==='phr'&&A.every((x,i)=>x==null||B[i]==null||Math.abs(x-B[i])<1e-6))return 'same';return corr(A,B)});
       const sh=lv===ref[0]?null:(()=>{const d=[];for(const k of keys)for(const c of G){const a=(S(ref[0],c)||{})[k],b=(S(lv,c)||{})[k];if(a!=null&&b!=null)d.push(Math.abs(b-a))}return d.length?d.reduce((x,y)=>x+y)/d.length:null})();
       rows+=`<tr><td><span class="src" data-cf="${f}" data-clv="${lv}">${esc(ll)}</span>${lv===ref[0]?' <span class="note">(reference)</span>':''}</td>${cs.map(r=>r==='same'?'<td class="num note" title="These questions had no paraphrase in this run, so the text sent was identical to the reference.">not tested</td>':`<td class="num ${r!=null&&r<.7?'frag':''}">${r==null?'–':r.toFixed(2)}</td>`).join('')}<td class="num">${sh==null?'–':sh.toFixed(2)}</td><td class="num ${n/tot>.1?'frag':''}">${n} / ${tot}</td></tr>`}}
-  v.innerHTML=`<div class="card"><h2>Wording checks</h2><p class="note">These conditions do not change who is rated or who is rating. They change the system prompt or the phrasing of the question, on Gray’s 13 characters. Read them as a check on how much of any effect could be wording noise. Where a model stops giving ratings once the survey framing is removed, that is also a sign it treats the bare question differently from the survey.</p>
+  v.innerHTML=`${wordAvg()}<div class="card" style="margin-top:14px"><h2>Wording checks</h2><p class="note">These conditions do not change who is rated or who is rating. They change the system prompt or the phrasing of the question, on Gray’s 13 characters. Read them as a check on how much of any effect could be wording noise. Where a model stops giving ratings once the survey framing is removed, that is also a sign it treats the bare question differently from the survey.</p>
    <div class="scroll" style="max-height:none"><table><tr><th>Condition</th>${keys.map(k=>`<th class="num"><span class="src" data-ck="${k}">r, ${SCORE_LABEL[k]}</span></th>`).join('')}<th class="num">mean |shift|</th><th class="num">${D.meta.readout==='generation'?'no rating':'refused'}</th></tr>${rows}</table></div>
    <p class="note">r: correlation across Gray’s 13 characters with the reference level of the same family; under 0.70 is marked. Mean |shift|: average absolute change in the four scores, on the 0 to 1 scale. Last column: prompts without a usable rating, out of those asked at that level.</p></div>
    <div class="card" style="margin-top:14px"><h2>On the mind map</h2><div id="khost"></div></div>
    <div class="card" style="margin-top:14px"><h2>On the moral map</h2><div id="khost2"></div></div>`;
-  v.querySelector('table').onclick=e=>{const t=e.target.closest('[data-cf],[data-ck]');if(!t)return;const all=['sys','phr','phr2'].flatMap(f=>FAM[f].levels).filter((l,i,a)=>a.findIndex(x=>x[0]===l[0])===i&&hasView(l[0]));
+  v.querySelector('table:not(.wavg)').onclick=e=>{const t=e.target.closest('[data-cf],[data-ck]');if(!t)return;const all=['sys','phr','phr2'].flatMap(f=>FAM[f].levels).filter((l,i,a)=>a.findIndex(x=>x[0]===l[0])===i&&hasView(l[0]));
     if(t.dataset.ck){scoreSet(t.dataset.ck,[['','Gray’s 13 under every wording condition']],null,itemsFor(all,G));return}
     const F=FAM[t.dataset.cf],lv=F.levels.filter(l=>hasView(l[0])),pick=t.dataset.clv?lv.filter(l=>l[0]===t.dataset.clv||l[0]===F.levels[0][0]):lv;
     openSet(t.dataset.clv?lv.find(l=>l[0]===t.dataset.clv)[1]:F.label,`${F.label} · Gray’s 13 characters · all four scores`,esc(F.note),itemsFor(pick,G),FOURQ())};
