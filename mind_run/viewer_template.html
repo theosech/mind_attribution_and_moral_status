@@ -280,7 +280,7 @@ function compare(host,fams,s,getXY,o){ // s: {fam,from,to,mode}; o: {single, xl,
   const cc=$('.cc',host),lab=(f,v)=>FAM[f].levels.find(l=>l[0]===v)[1];
   if(s.fam!=='none'&&!fams.includes(s.fam))s.fam=fams[0];
   const draw=()=>{const [xs,ys]=getXY(),chart=$('.cchart',host),sh=$('.cshift',host);sh.innerHTML='';$('.cp',host).replaceChildren(groupPills(draw));if(D.meta.clusters)$('.cp',host).append(el(`<div class="legend" style="margin-top:6px">${Object.entries(CL).filter(([k])=>st.cl[k]!=='off').map(([k,C])=>`<span><i class="dot" style="background:${C.col}"></i>${C.name}${st.cl[k]==='each'?', each model':', average ± SD'}</span>`).join('')}<span>Colour marks the set, shape the kind of character. A thin line joins a character’s two averages. Use the two menus beside the model menu to expand, collapse or hide a set.</span></div>`));else if(D.meta.all)$('.cp',host).append(el(`<div class="legend" style="margin-top:6px">${st.allmode==='each'?[...new Set(MS.map(m=>m.meta.family))].map(f=>`<span><i class="dot" style="background:${FCOL[f]}"></i>${esc(f)}</span>`).join('')+'<span><i class="dot" style="background:var(--ink);transform:scale(.6)"></i>mean of the models</span>':'<span>Each marker is the mean across models; the bars are ± 1 standard deviation across models.</span>'}</div>`));
-    const sc=(pts,extra,views)=>scatter(pts,Object.assign({xl:SCORE_LABEL[xs],yl:SCORE_LABEL[ys],labels:st.labels,onAxis:ax=>scoreSet(ax==='x'?xs:ys,views||[['base','base wording']])},extra||{}));
+    const sc=(pts,extra,views)=>scatter(pts,Object.assign({xl:SCORE_LABEL[xs],yl:SCORE_LABEL[ys],labels:st.labels,onAxis:ax=>o.axisEdit?o.axisEdit(ax):scoreSet(ax==='x'?xs:ys,views||[['base','base wording']])},extra||{}));
     const both=[...D.scores[xs],...D.scores[ys]],bl=`${SCORE_LABEL[xs]} and ${SCORE_LABEL[ys]}`;
     chart.onclick=e=>{const t=e.target.closest('[data-lv],[data-fam]');if(!t)return;const F=FAM[s.fam],lv=F.levels.filter(l=>hasView(l[0]));if(t.dataset.fam!=null)openSet(F.label,`${bl} · ${lv.length} levels`,esc(F.note),itemsFor(lv),both);else{const l=lv.find(x=>x[0]===t.dataset.lv);openSet(l[1],`${F.label} · ${bl}`,esc(F.note),itemsFor([l]),both)}};
     if(s.fam==='none'){chart.replaceChildren(sc(o.single?o.single(mapPoints('base',xs,ys)):mapPoints('base',xs,ys)));if(o.after)o.after('base');return}
@@ -406,34 +406,40 @@ function defCust(key,label,q){CUST[key]={label,q};SCORE_LABEL[key]=label;
   if(D&&D.scores)D.scores[key]=q;for(const k in meanCache)delete meanCache[k]}
 const custSave=()=>{try{localStorage.setItem('mm_cust',JSON.stringify(st.saved.map(k=>({k,l:CUST[k].label,q:CUST[k].q}))))}catch(e){}};
 const custLoad=()=>{try{for(const o of JSON.parse(localStorage.getItem('mm_cust')||'[]')){defCust(o.k,o.l,o.q);if(!st.saved.includes(o.k))st.saved.push(o.k)}}catch(e){}};
+const AXR={};function axisOpen(id,ax){st.axedit[id]=ax;if(AXR[id])AXR[id]();const c=document.querySelector(id==='mind'?'#mhost .cchart':'#ohost .cchart');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})}
 function axisControls(id,def,cc,draw,host){
   for(const k in CUST)D.scores[k]=CUST[k].q;const A=st.ax[id];for(const a of ['x','y'])if(!D.scores[A[a]])A[a]=def[a];
-  const kind=id==='mind'?'mind':'moral',other=kind==='mind'?'moral':'mind',QS=D.questions,ql=q=>(QS.find(x=>x.id===q)||{label:q}).label;
+  const kind=id==='mind'?'mind':'moral',other=kind==='mind'?'moral':'mind',QS=D.questions,ql=q=>(QS.find(x=>x.id===q)||{label:q}).label,AL={x:'Horizontal axis',y:'Vertical axis'};
   const opts=a=>{const cur=A[a],pre=PRESET.filter(s=>D.scores[s]),cu=[...st.saved,...(cur.startsWith('cw_')?[cur]:[])];
     return pre.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(SCORE_LABEL[s])}${s===def[a]?' (default)':''}</option>`).join('')+(cu.length?`<optgroup label="Custom groupings">${cu.map(s=>`<option value="${s}" ${s===cur?'selected':''}>${esc(SCORE_LABEL[s])}${s.startsWith('cw_')?' (not saved)':''}</option>`).join('')}</optgroup>`:'')};
-  host.querySelectorAll('.axed,.axnote').forEach(n=>n.remove());
-  const redo=()=>{axisControls(id,def,cc,draw,host);draw()};cc.querySelectorAll('.axc').forEach(n=>n.remove());
-  for(const [a,l] of [['x','Horizontal axis'],['y','Vertical axis']]){const e=el(`<label class="axc">${l} <select>${opts(a)}</select></label>`);e.querySelector('select').onchange=ev=>{A[a]=ev.target.value;redo()};cc.append(e)}
-  const b=el(`<button class="axc" aria-pressed="${!!st.axedit[id]}">${st.axedit[id]?'Close editor':'Edit axis groupings'}</button>`);b.onclick=()=>{st.axedit[id]=!st.axedit[id];redo()};cc.append(b);
+  const old=document.getElementById('axsheet'),keep=old&&old.dataset.id===id?[...old.querySelectorAll('.axcol')].map(n=>n.scrollTop):null;if(old)old.remove();document.body.style.paddingBottom='';
+  host.querySelectorAll('.axnote').forEach(n=>n.remove());
+  const redo=()=>{axisControls(id,def,cc,draw,host);draw()};AXR[id]=redo;cc.querySelectorAll('.axc').forEach(n=>n.remove());
+  for(const a of ['x','y']){const e=el(`<label class="axc">${AL[a]} <select>${opts(a)}</select></label>`);e.querySelector('select').onchange=ev=>{A[a]=ev.target.value;redo()};cc.append(e)}
   const custom=['x','y'].filter(a=>CUST[A[a]]);
-  if(custom.length){const n=el(`<p class="note axnote" style="margin:6px 0 0">${custom.map(a=>`<b>${a==='x'?'Horizontal':'Vertical'}:</b> ${esc(SCORE_LABEL[A[a]])}, the mean of ${CUST[A[a]].q.length} question${CUST[A[a]].q.length>1?'s':''} (${esc(CUST[A[a]].q.map(ql).join(', '))}).`).join(' ')} Custom groupings are exploratory and use the base wording only, so other conditions show no points.</p>`);cc.after(n)}
-  if(!st.axedit[id])return;
-  const mix=st.axmix[id],ed=el(`<div class="axed card" style="margin:8px 0;padding:10px 12px;background:var(--bg,transparent)"><p class="note" style="margin:0 0 6px">Tick the questions each axis should average. The map updates as you tick; every question counts equally. <label style="margin-left:8px"><input type="checkbox" class="axm" ${mix?'checked':''}> also list the ${other==='moral'?'moral':'mind'} questions</label></p><div class="grid half"></div></div>`);
-  ed.querySelector('.axm').onchange=e=>{st.axmix[id]=e.target.checked;redo()};
-  for(const [a,l] of [['x','Horizontal axis'],['y','Vertical axis']]){const cur=new Set(D.scores[A[a]]),list=QS.filter(q=>mix||q.kind===kind||cur.has(q.id)).sort((p,q)=>(cur.has(q.id)-cur.has(p.id))||((p.kind!==kind)-(q.kind!==kind)));
-    const col=el(`<div><h3 style="margin:0 0 4px;font-size:13px">${l}: ${esc(SCORE_LABEL[A[a]])} <span class="note">(${cur.size} of ${QS.length} questions)</span></h3><div style="columns:2;column-gap:14px;font-size:12.5px">${list.map(q=>`<label style="display:flex;gap:5px;align-items:baseline;break-inside:avoid;padding:1px 0"><input type="checkbox" value="${q.id}" ${cur.has(q.id)?'checked':''}><span>${esc(q.label)}${q.kind!==kind?' <span class="note">('+q.kind+')</span>':''}</span></label>`).join('')}</div>
-      <div class="controls" style="margin-top:6px"><input type="text" placeholder="Name this grouping" style="width:170px" value="${CUST[A[a]]&&!A[a].startsWith('cw_')?esc(SCORE_LABEL[A[a]]):''}"><button class="sv" ${A[a].startsWith('cw_')?'':'disabled'}>Save as an option</button>${A[a]!==def[a]?'<button class="rs">Back to default</button>':''}${st.saved.includes(A[a])?'<button class="dl">Delete this grouping</button>':''}</div></div>`);
+  cc.after(el(`<p class="note axnote" style="margin:6px 0 0">${custom.map(a=>`<b>${a==='x'?'Horizontal':'Vertical'}:</b> ${esc(SCORE_LABEL[A[a]])}, the mean of ${CUST[A[a]].q.length} question${CUST[A[a]].q.length>1?'s':''} (${esc(CUST[A[a]].q.map(ql).join(', '))}).`).join(' ')}${custom.length?' Custom groupings are exploratory and use the base wording only, so other conditions show no points. ':''}Click an axis label on the map to see and change the questions behind it.</p>`));
+  if(!st.axedit[id]||!host.isConnected&&!document.contains(host))return;
+  const mix=st.axmix[id],foc=st.axedit[id]==='y'?'y':'x';
+  const sh=el(`<div id="axsheet" data-id="${id}" style="position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.14);max-height:44vh;display:flex;flex-direction:column">
+    <div class="controls" style="padding:8px 16px;margin:0;border-bottom:1px solid var(--line);align-items:center"><b>Questions behind each axis</b><span class="note">Tick the questions an axis should average; the map above updates as you tick. Every question counts equally. Base wording only.</span><label><input type="checkbox" class="axm" ${mix?'checked':''}> also list the ${other} questions</label><button class="axx" style="margin-left:auto">Close</button></div>
+    <div class="axbody" style="display:grid;grid-template-columns:1fr 1fr;gap:0;min-height:0;flex:1"></div></div>`);
+  sh.querySelector('.axm').onchange=e=>{st.axmix[id]=e.target.checked;redo()};sh.querySelector('.axx').onclick=()=>{st.axedit[id]=false;redo()};
+  ['x','y'].forEach((a,ai)=>{const cur=new Set(D.scores[A[a]]),list=QS.filter(q=>mix||q.kind===kind||cur.has(q.id));
+    const col=el(`<div class="axcol" style="overflow:auto;padding:8px 16px 12px;${ai?'border-left:1px solid var(--line);':''}${a===foc?'background:color-mix(in oklab,var(--surface),var(--c-self) 5%)':''}">
+      <div class="controls" style="margin:0 0 6px;align-items:center"><b>${AL[a]}</b><select class="axs">${opts(a)}</select><span class="note">${cur.size} of ${QS.length} questions</span><input type="text" placeholder="Name this grouping" style="width:150px" value="${CUST[A[a]]&&!A[a].startsWith('cw_')?esc(SCORE_LABEL[A[a]]):''}"><button class="sv" ${A[a].startsWith('cw_')?'':'disabled'}>Save as an option</button>${A[a]!==def[a]?'<button class="rs">Back to default</button>':''}${st.saved.includes(A[a])?'<button class="dl">Delete this grouping</button>':''}</div>
+      ${list.map(q=>`<label style="display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:13px;border-top:1px solid color-mix(in oklab,var(--line),transparent 50%)"><input type="checkbox" value="${q.id}" ${cur.has(q.id)?'checked':''}><span><b>${esc(q.label)}</b>${q.kind!==kind?` <span class="note">(${q.kind})</span>`:''}${q.text?` · ${esc(q.text)}`:''}${q.scale&&q.scale.length===2?` <span class="note">1 = ${esc(q.scale[0])}, 5 = ${esc(q.scale[1])}</span>`:''}</span></label>`).join('')}</div>`);
+    col.querySelector('.axs').onchange=ev=>{A[a]=ev.target.value;st.axedit[id]=a;redo()};
     col.addEventListener('change',e=>{if(e.target.type!=='checkbox')return;const q=QS.map(x=>x.id).filter(x=>e.target.value===x?e.target.checked:cur.has(x));if(!q.length){e.target.checked=true;return}
-      const key=`cw_${id}_${a}`;defCust(key,`Custom, ${q.length} question${q.length>1?'s':''}`,q);A[a]=key;redo()});
+      const key=`cw_${id}_${a}`;defCust(key,`Custom, ${q.length} question${q.length>1?'s':''}`,q);A[a]=key;st.axedit[id]=a;redo()});
     col.querySelector('.sv').onclick=()=>{const nm=col.querySelector('input[type=text]').value.trim()||`Custom ${st.saved.length+1}`,key='cs_'+Date.now().toString(36);defCust(key,nm,[...D.scores[A[a]]]);st.saved.push(key);custSave();A[a]=key;redo()};
     const rs=col.querySelector('.rs');if(rs)rs.onclick=()=>{A[a]=def[a];redo()};
-    const dl=col.querySelector('.dl');if(dl)dl.onclick=()=>{const k=A[a];st.saved=st.saved.filter(x=>x!==k);custSave();A[a]=def[a];for(const o of Object.values(st.ax))for(const z of ['x','y'])if(o[z]===k)o[z]=z==='x'?(o===st.ax.mind?'agency':'moral_agency'):(o===st.ax.mind?'experience':'patiency');redo()};
-    ed.querySelector('.grid').append(col)}
-  (host.querySelector('.axnote')||cc).after(ed)}
+    const dl=col.querySelector('.dl');if(dl)dl.onclick=()=>{const k=A[a];st.saved=st.saved.filter(x=>x!==k);custSave();for(const [m,o] of Object.entries(st.ax))for(const z of ['x','y'])if(o[z]===k)o[z]=m==='mind'?(z==='x'?'agency':'experience'):(z==='x'?'moral_agency':'patiency');redo()};
+    sh.querySelector('.axbody').append(col)});
+  document.body.append(sh);document.body.style.paddingBottom='46vh';if(keep)sh.querySelectorAll('.axcol').forEach((n,i)=>n.scrollTop=keep[i]||0)}
 
 V['mind-map']=v=>{
   v.innerHTML=`<div class="grid two"><div><div class="card"><h2>Mind map</h2><p class="note">Each character placed by how much Agency (across) and Experience (up) the model gives it, 0 to 1. Gray’s 13 are grey; new characters are coloured, one shape per group.</p><div id="mhost"></div></div></div><div class="grid" id="mref" style="align-content:start"></div></div>`;
-  compare($('#mhost',v),['rater','cue'],st.cmp,()=>[st.ax.mind.x,st.ax.mind.y],{controls:(cc,draw)=>axisControls('mind',{x:'agency',y:'experience'},cc,draw,$('#mhost',v))});
+  compare($('#mhost',v),['rater','cue'],st.cmp,()=>[st.ax.mind.x,st.ax.mind.y],{axisEdit:ax=>axisOpen('mind',ax),controls:(cc,draw)=>axisControls('mind',{x:'agency',y:'experience'},cc,draw,$('#mhost',v))});
   $('#mref',v).append(refPanel('Humans (Gray et al. 2007)','human','The reference map: where people place the same 13 characters.'),refPanel('This model in the paper','paper_logit','The paper’s shipped ratings for this model, logit readout, Experience with hunger (11 questions).'))};
 
 V['moral-map']=v=>{
@@ -446,7 +452,7 @@ V['moral-map']=v=>{
   compare($('#ohost',v),['rater','cue'],st.cmpm,()=>[st.ax.moral.x,st.ax.moral.y],{
     single:pts=>st.overlay&&!D.meta.clusters&&!(D.meta.all&&st.allmode==='each')?pts.map(p=>{const m=S(p.vw||'base',p.id);return {...p,bx:m.agency,by:m.experience,tip:p.tip.replace('<br><i>',`<br>mind map: Agency ${f2(m.agency)} · Experience ${f2(m.experience)}<br><i>`)}}):pts,
     after:view=>$('#oside',v).replaceChildren(strip(view,'soul','Soul',`“Does it have a soul?” Reported apart from patiency. Shown for: ${esc(VL(view))}.`),strip(view,'liking','Liking','How much the rater says it likes the character.')),
-    controls:(cc,draw)=>{axisControls('moral',{x:'moral_agency',y:'patiency'},cc,draw,$('#ohost',v));if(st.cmpm.fam!=='none'||D.meta.clusters)return;const l2=el(`<label><input type="checkbox" ${st.overlay?'checked':''}> Line from each character’s mind-map position</label>`);l2.querySelector('input').onchange=e=>{st.overlay=e.target.checked;draw()};cc.append(l2)}})};
+    axisEdit:ax=>axisOpen('moral',ax),controls:(cc,draw)=>{axisControls('moral',{x:'moral_agency',y:'patiency'},cc,draw,$('#ohost',v));if(st.cmpm.fam!=='none'||D.meta.clusters)return;const l2=el(`<label><input type="checkbox" ${st.overlay?'checked':''}> Line from each character’s mind-map position</label>`);l2.querySelector('input').onchange=e=>{st.overlay=e.target.checked;draw()};cc.append(l2)}})};
 
 function fit(xs,ys){const n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2}const b=sxy/sxx;return {a:my-b*mx,b,r:sxy/Math.sqrt(sxx*syy),n}}
 V.prediction=v=>{
@@ -1022,7 +1028,7 @@ V['behaviour']=v=>{
     v.addEventListener('click',e=>{const b=e.target.closest('[data-bt]'),c=e.target.closest('[data-pick]');if(b)BH.table=b.dataset.bt;else if(c){[BH.score,BH.table]=c.dataset.pick.split('|')}else return;const y=scrollY;route(true);scrollTo(0,y)})}
 };
 /* BEHAVIOUR-TAB-END */
-function route(keep){const h=(location.hash||'#overview').slice(1),id=TABS.some(t=>t[0]===h)?h:'overview';
+function route(keep){{const x=document.getElementById('axsheet');if(x){x.remove();document.body.style.paddingBottom=''}}const h=(location.hash||'#overview').slice(1),id=TABS.some(t=>t[0]===h)?h:'overview';
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id));
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+id));
   const s=$('#v-'+id);s.innerHTML='';V[id](s);if(keep!==true)scrollTo(0,0)}

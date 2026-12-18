@@ -135,6 +135,17 @@ def api_rows(model):
     return rows, sd, {"calls": int(sum(n)), "cost": round(cost, 2), "reasoning": G.MODELS[model]["reasoning"]}
 
 
+def qtext(C, kind, q):
+    """The question as the model reads it under the base wording, and the two ends of its answer scale."""
+    try:
+        m = C.mind_msg("[character]", "", q, "survey") if kind == "mind" else C.moral_msg("[character]", "", q, "survey", True)
+        text = m.split("Question: ", 1)[1].split("\n", 1)[0]
+        ends = [ln.split("= ", 1)[1] for ln in m.split("\n") if ln[:4] in ("1 = ", "5 = ")]
+        return {"text": text, "scale": ends}
+    except Exception:
+        return {}
+
+
 def build_one(model, name, readout, family, size, plain=None):
     api = None
     if readout == "generation" and not model.endswith("_v1"):
@@ -287,7 +298,7 @@ def build_one(model, name, readout, family, size, plain=None):
                  "replication_max_diff": rep[0] if rep else None, "replication_mean_diff": rep[1] if rep else None,
                  "censored": int(sum(r["off_scale"] > OFF_MAX for r in rows)), "api": api, **extra},
         "chars": [{"id": c[0], "group": c[1], "name": c[2], "desc": c[3]} for c in chars],
-        "questions": [{"id": q, "kind": k, "label": QLABEL.get(q, q)} for k, q in C.QUESTIONS],
+        "questions": [{"id": q, "kind": k, "label": QLABEL.get(q, q), **qtext(C, k, q)} for k, q in C.QUESTIONS],
         "scores": C.SCORES, "skeys": skeys, "gray_ids": C.GRAY_IDS, "cue_chars": [c for c, _ in C.CUE_CHARS],
         "cue_ctrl": [c for c, _ in C.CUE_CONTROL_CHARS] if pset == "v2" else [],
         "S": S, "Q": Q, "miss": miss, "ref": ref, "stability": stab,
