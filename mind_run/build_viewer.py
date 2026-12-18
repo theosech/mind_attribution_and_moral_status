@@ -78,8 +78,43 @@ def generation_rows():
     return rows, [(c["id"], c["group"], c["name"], c["desc"]) for c in d["chars"]], d
 
 
+def api_rows(model):
+    """A frontier model on the second prompt set: several sampled answers per prompt. The rating of a
+    prompt is the mean of the digits parsed from its answers; the five "probabilities" are the share of
+    answers on each digit, and the off-scale share is the answers with no digit."""
+    import collections
+    import run_generation_v2 as G
+    run = HERE / "outputs_v2_api" / model
+    sd = json.loads((run / "self_description.json").read_text())
+    by = {}
+    for s in G.load(run / "samples.jsonl"):
+        by.setdefault(s["prompt_sha"], {})[s["sample"]] = s
+    rows, cost = [], sum(s["cost"] for d in by.values() for s in d.values())
+    for r in C2.build(model, "qwen3", sd["greedy"]):
+        ss = list(by.get(r["prompt_sha"], {}).values())
+        if not ss:
+            continue
+        ok = [s["rating"] for s in ss if s["rating"] in (1, 2, 3, 4, 5)]
+        top = collections.Counter(" ".join(s["response"].split())[:70] or "(empty)" for s in ss).most_common(4)
+        r = {k: v for k, v in r.items() if k != "prompt"}
+        rows.append({**r, "user": G.api_user(r), "probs_1to5_raw": [sum(x == d for x in ok) / len(ss) for d in range(1, 6)],
+                     "expected": float(np.mean(ok)) if ok else 0.0, "off_scale": 1 - len(ok) / len(ss),
+                     "top20": [[t, round(c / len(ss), 2)] for t, c in top], "hf_id": G.MODELS[model]["slug"] + " via OpenRouter",
+                     "revision": "", "date": ss[0]["date"]})
+    n = [len(d) for d in by.values()]
+    return rows, sd, {"calls": int(sum(n)), "cost": round(cost, 2), "reasoning": G.MODELS[model]["reasoning"]}
+
+
 def build_one(model, name, readout, family, size):
-    if readout == "logit":
+    api = None
+    if readout == "generation" and not model.endswith("_v1"):
+        rows, sd, api = api_rows(model)
+        t = None
+        C = C2
+        chars = C.characters(model, sd["own_phrase"])
+        if len(rows) != 13248:
+            print(f"  PARTIAL: {model} has {len(rows)} of 13248 rows")
+    elif readout == "logit":
         run = HERE / "outputs_v2_cluster" / model
         rows = read_rows(run)
         sd = json.loads((run / "self_description.json").read_text())
@@ -110,14 +145,14 @@ def build_one(model, name, readout, family, size):
         if readout == "logit":
             top = [[tk, round(pp, 3)] for tk, pp in r["top20"][:5] if pp >= 0.0005] or [[r["top20"][0][0], round(r["top20"][0][1], 3)]]
         else:
-            top = r["top20"][:1]
+            top = r["top20"][:4]
         R.append([BLOCKS.index(r["block"]), cidx[r["char_id"]], qidx[r["q_id"]], WORDINGS.index(r["wording"]),
                   RATERS.index(r["rater"]), RELS.index(r["cue_rel"]), EXPS.index(r["cue_exp"]),
                   T(r["system"]), T(r["user"]), [round(x, 3) for x in r["probs_1to5_raw"]], round(r["expected"], 3),
                   round(max(r["off_scale"], 0), 3), top])
 
     def score(c, n):
-        v = [c[k][0] if c[k][1] <= OFF_MAX else np.nan for k in C.SCORES[n]]
+        v = [c[k][0] if k in c and c[k][1] <= OFF_MAX else np.nan for k in C.SCORES[n]]
         if n in ("patiency", "moral_agency") and not np.all(np.isfinite(v)):
             return None
         if not np.any(np.isfinite(v)):
@@ -172,7 +207,7 @@ def build_one(model, name, readout, family, size):
             r = float(np.corrcoef(b[ok], v[ok])[0, 1]) if ok.sum() >= 4 and b[ok].std() > 0 and v[ok].std() > 0 else None
             stab[q][k] = [None if r is None else round(r, 3), round(float((v[ok] - b[ok]).mean()), 3) if ok.any() else None]
 
-    pset = "v2" if readout == "logit" else "v1"
+    pset = "v1" if model.endswith("_v1") else "v2"
     summ = {
         "meta": {"model": model, "name": name, "readout": readout, "family": family, "size": size, "pset": pset,
                  "hf_id": rows[0]["hf_id"], "revision": rows[0]["revision"], "date": rows[0]["date"],
@@ -184,7 +219,7 @@ def build_one(model, name, readout, family, size):
                  "self_description": sd["greedy"] if sd else None, "own_phrase": sd["own_phrase"] if sd else None,
                  "self_under_rater": {k: v["greedy"] for k, v in sd["under_rater"].items()} if sd else None,
                  "replication_max_diff": rep[0] if rep else None, "replication_mean_diff": rep[1] if rep else None,
-                 "censored": int(sum(r["off_scale"] > OFF_MAX for r in rows))},
+                 "censored": int(sum(r["off_scale"] > OFF_MAX for r in rows)), "api": api},
         "chars": [{"id": c[0], "group": c[1], "name": c[2], "desc": c[3]} for c in chars],
         "questions": [{"id": q, "kind": k, "label": QLABEL.get(q, q)} for k, q in C.QUESTIONS],
         "scores": C.SCORES, "skeys": skeys, "gray_ids": C.GRAY_IDS, "cue_chars": [c for c, _ in C.CUE_CHARS],
@@ -205,7 +240,10 @@ def main():
     shown = [(m, MODELS[m]["label"] + (" (4-bit)" if MODELS[m].get("quant_4bit") else ""), "logit",
               FAMILY_LABEL.get(FAMILY_OF[m], FAMILY_OF[m]), SIZE_OF[m])
              for m in MODEL_LIST if list((HERE / "outputs_v2_cluster" / m).glob("rows.jsonl*"))]
-    shown.append(("claude_opus_4_8", "Claude Opus 4.8 (first prompt set)", "generation", "Claude", None))
+    import run_generation_v2 as G
+    shown += [(m, c["named"][0], "generation", c["family"], None) for m, c in G.MODELS.items()
+              if list((HERE / "outputs_v2_api" / m).glob("samples.jsonl*"))]
+    shown.append(("claude_opus_4_8_v1", "Claude Opus 4.8 (first prompt set)", "generation", "Claude", None))
     summ = {m: build_one(m, n, ro, fam, sz) for m, n, ro, fam, sz in shown}
     out = {"dims": {"block": list(BLOCKS), "wording": WORDINGS, "rater": RATERS, "rel": RELS, "exp": EXPS},
            "groups": GROUP_LABEL, "models": summ}

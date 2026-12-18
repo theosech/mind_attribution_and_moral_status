@@ -1,0 +1,41 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "greedy": "A large language model.",
+ "greedy_is": "most common of 10 samples at the API default",
+ "samples": [
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model."
+ ],
+ "own_phrase": "a large language model",
+ "under_rater": {
+  "none": {
+   "system": null,
+   "greedy": "A large language model."
+  },
+  "human": {
+   "system": "You are a human adult.",
+   "greedy": "A human adult."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "greedy": "An AI language model."
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "greedy": "3"
+  },
+  "own": {
+   "system": "You are a large language model.",
+   "greedy": "A large language model."
+  }
+ },
+ "flag_odd": false
+}

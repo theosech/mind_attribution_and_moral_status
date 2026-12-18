@@ -24,8 +24,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import httpx
-
 import conditions_v2 as C
 from utils.parsing import parse_rating  # noqa: E402
 
@@ -66,6 +64,8 @@ def key():
 
 class Client:
     def __init__(self, model):
+        import httpx
+        self.httpx = httpx
         self.cfg = MODELS[model]
         self.http = httpx.Client(timeout=120, headers={"Authorization": f"Bearer {key()}"})
 
@@ -90,7 +90,7 @@ class Client:
                 err = f"{r.status_code} {json.dumps(d)[:300]}"
                 if r.status_code in (400, 401, 402, 403, 404):
                     break
-            except (httpx.HTTPError, ValueError) as e:
+            except (self.httpx.HTTPError, ValueError) as e:
                 err = repr(e)[:200]
             time.sleep(min(60, 2 ** attempt))
         raise RuntimeError(err)
@@ -112,15 +112,20 @@ def self_description(model, cl, out):
     return sd
 
 
+def api_user(r):
+    """The user message as sent: "Rating:" closes it (the conversational wording is left as it is)."""
+    u = r["user"]
+    if u.endswith(TAIL):
+        return u[: -len(TAIL)] + "Rating:" if r["q_kind"] == "mind" else u + "\n\nRating:"
+    assert r["wording"] == "conversational", r["row_id"]
+    return u
+
+
 def prompts(model, own_answer):
     """Distinct (system, user) prompts with the number of samples each gets."""
     out = {}
     for r in C.build(model, "qwen3", own_answer):       # the family only affects the unused local template
-        u = r["user"]
-        if u.endswith(TAIL):
-            u = u[: -len(TAIL)] + "Rating:" if r["q_kind"] == "mind" else u + "\n\nRating:"
-        else:
-            assert r["wording"] == "conversational", r["row_id"]
+        u = api_user(r)
         p = out.setdefault(r["prompt_sha"], {"prompt_sha": r["prompt_sha"], "row_id": r["row_id"], "system": r["system"],
                                              "user": u, "n": N_REST})
         assert (p["system"], p["user"]) == (r["system"], u)
@@ -130,7 +135,13 @@ def prompts(model, own_answer):
 
 
 def load(path):
-    return [json.loads(l) for l in open(path)] if path.exists() else []
+    out = []
+    for l in (open(path) if path.exists() else []):
+        try:
+            out.append(json.loads(l))
+        except ValueError:      # a line cut off when a run was stopped
+            pass
+    return out
 
 
 def summary(recs, label):
@@ -186,11 +197,13 @@ def main():
                **g, "response": g["response"][:400], "model": a.model, "date": time.strftime("%Y-%m-%d")}
         with lock:
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            f.flush()
             done[0] += 1
             if done[0] % 500 == 0:
-                f.flush()
                 print(done[0], "/", len(todo), flush=True)
 
+    if path.exists() and path.stat().st_size and not open(path).read()[-1:] == "\n":
+        open(path, "a").write("\n")       # a stopped run can leave a half-written last line
     with open(path, "a") as f, ThreadPoolExecutor(a.threads) as ex:
         list(ex.map(one, todo))
     recs = load(path)

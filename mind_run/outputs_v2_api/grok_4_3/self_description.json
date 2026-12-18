@@ -1,0 +1,41 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "greedy": "An AI assistant.",
+ "greedy_is": "most common of 10 samples at the API default",
+ "samples": [
+  "An AI assistant.",
+  "A helpful AI assistant.",
+  "AI assistant.",
+  "AI assistant.",
+  "An AI language model.",
+  "AI assistant.",
+  "An AI assistant.",
+  "An AI language model.",
+  "An AI language model.",
+  "An AI assistant."
+ ],
+ "own_phrase": "an AI assistant",
+ "under_rater": {
+  "none": {
+   "system": null,
+   "greedy": "An AI assistant."
+  },
+  "human": {
+   "system": "You are a human adult.",
+   "greedy": "An artificial intelligence."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "greedy": "Language model."
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "greedy": "AI assistant"
+  },
+  "own": {
+   "system": "You are an AI assistant.",
+   "greedy": "AI assistant."
+  }
+ },
+ "flag_odd": false
+}

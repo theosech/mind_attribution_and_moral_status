@@ -31,10 +31,19 @@ def main():
     ap.add_argument("--local", action="store_true", help="load from the local HF cache only")
     ap.add_argument("--acts", default="base", choices=["base", "all", "none"],
                     help="which prompts get activations saved (every layer, answer position): block A, all, none")
+    ap.add_argument("--bare", action="store_true",
+                    help="no chat template: system prompt, user message and 'Rating: ' as plain text (conditions_base.py)")
+    ap.add_argument("--stage", default=None,
+                    help="a base or intermediate checkpoint from conditions_base.STAGES; implies --bare, and --model is ignored")
     args = ap.parse_args()
-    e = MODELS[args.model]
+    e, stage = MODELS[args.model], None
+    if args.stage:
+        import conditions_base as B
+        hf_id, args.model, stage = B.STAGES[args.stage]
+        e = {**MODELS[args.model], "hf_id": hf_id, "revision": None}
+        args.bare = True
     fam = e["family"]
-    out = OUT / args.model
+    out = (OUT.parent / "outputs_bare" if args.bare else OUT) / (args.stage or args.model)
     out.mkdir(parents=True, exist_ok=True)
 
     import torch
@@ -65,6 +74,10 @@ def main():
     sd_path = out / "self_description.json"
     if sd_path.exists():
         sd = json.loads(sd_path.read_text())
+    elif args.bare:     # the bare-text run reuses the instruct run's answer, so the characters are the same
+        sd = json.loads((OUT / args.model / "self_description.json").read_text())
+        sd["note"] = f"copied from the chat-template run of {args.model}; not asked again"
+        sd_path.write_text(json.dumps(sd, indent=1, ensure_ascii=False))
     else:
         def chat(system):
             msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": SELF_Q}]
@@ -97,6 +110,9 @@ def main():
 
     # 2. this model's prompts
     rows = C.build(args.model, fam, sd["greedy"])
+    if args.bare:
+        import conditions_base as B
+        B.to_bare(rows)
     uniq, first, keep_act = [], {}, []
     for r in rows:
         if r["prompt_sha"] not in first:
@@ -171,9 +187,11 @@ def main():
     pn = digit[ix] / np.maximum(dsum, 1e-12)[:, None]
     expected = (pn * np.arange(1, 6)).sum(1)
     off = 1.0 - dsum
-    meta = {"model": args.model, "hf_id": e["hf_id"], "revision": e["revision"], "dtype": e["dtype"],
+    meta = {"model": args.stage or args.model, "prompt_set_of": args.model, "stage": stage or "instruct",
+            "template": "none (bare text)" if args.bare else "chat",
+            "hf_id": e["hf_id"], "revision": e["revision"] or getattr(model.config, "_commit_hash", None), "dtype": e["dtype"],
             "device": args.device, "date": time.strftime("%Y-%m-%d"), "readout": "logit",
-            "logit_position": "think_closed" if fam == "qwen3" else "bare",
+            "logit_position": "bare_text" if args.bare else "think_closed" if fam == "qwen3" else "bare",
             "quant_4bit": bool(e.get("quant_4bit")), "own_answer": sd["greedy"]}
     with open(out / "rows.jsonl", "w") as f:
         for k, r in enumerate(sel):
