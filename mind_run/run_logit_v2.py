@@ -38,7 +38,10 @@ def main():
                     help="a base or intermediate checkpoint from conditions_base.STAGES; implies --bare, and --model is ignored")
     ap.add_argument("--respondent", action="store_true",
                     help="base-model arm with no second person (conditions_respondent.py); implies --bare, output in outputs_respondent/")
+    ap.add_argument("--demo", action="store_true",
+                    help="demographics extension (conditions_demo.py, 37 variants, base wording); output in outputs_demo/")
     args = ap.parse_args()
+    assert not (args.demo and (args.bare or args.stage or args.respondent)), "--demo is a chat-template run of an instruct model"
     args.bare = args.bare or args.respondent
     e, stage = MODELS[args.model], None
     if args.stage:
@@ -51,6 +54,8 @@ def main():
         args.bare = True
     fam = e["family"]
     out = (OUT.parent / ("outputs_respondent" if args.respondent else "outputs_bare") if args.bare else OUT) / (args.stage or args.model)
+    if args.demo:
+        out = OUT.parent / "outputs_demo" / args.model
     out.mkdir(parents=True, exist_ok=True)
 
     import torch
@@ -117,7 +122,10 @@ def main():
 
     # 2. this model's prompts
     rows = C.build(args.model, fam, sd["greedy"])
-    if args.respondent:
+    if args.demo:
+        import conditions_demo as CD
+        rows = CD.build(fam, "base")
+    elif args.respondent:
         import conditions_respondent as CR
         rows = CR.to_respondent(rows)
     elif args.bare:
@@ -129,7 +137,7 @@ def main():
             first[r["prompt_sha"]] = len(uniq)
             uniq.append(r["prompt"])
             keep_act.append(False)
-        if args.acts == "all" or (args.acts == "base" and r["block"] == "A"):
+        if args.acts == "all" or (args.acts == "base" and r["block"] in ("A", "L")):
             keep_act[first[r["prompt_sha"]]] = True
     if args.limit:      # smoke test: an even spread over the whole set, so every block is touched
         step = max(len(uniq) // args.limit, 1)
