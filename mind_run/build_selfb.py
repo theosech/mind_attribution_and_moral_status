@@ -60,7 +60,8 @@ def main():
     assert set(a[0] for a in ANCH) == set(S.ANCHORS)
     qkey = {s: {f"{'mind' if q in C2.MIND_KEYS else 'moral'}:{q}" for q in C2.SCORES[s]} for s in SCORES}
 
-    data, forms, models, timing = {}, [], None, {}
+    qall = [f"{'mind' if q in C2.MIND_KEYS else 'moral'}:{q}" for q in list(C2.MIND_KEYS) + list(C2.MORAL_KEYS)]
+    data, dataq, forms, models, timing = {}, {}, [], None, {}
     for form in S.FORMS:
         d = HERE / "outputs_selfb" / form
         have = [m for m in allm if (d / m["id"] / "results.npz").exists() and (d / m["id"] / "timing.json").exists()]
@@ -70,18 +71,20 @@ def main():
             models = have
         assert [m["id"] for m in have] == [m["id"] for m in models], "forms must cover the same models"
         forms.append({"id": form, "name": FORM_NAMES[form], "status": f"run, {len(have)} models"})
-        data[form] = []
+        data[form], dataq[form] = [], []
         for m in have:
             z = np.load(d / m["id"] / "results.npz")
             ex = {rid: float(e) for rid, e in zip(z["row_id"], z["expected"])}
             assert len(ex) == len(S.RATERS) * len(cids) * len(C2.QUESTIONS), (m["id"], len(ex))
-            mm = []
+            mm, mq = [], []
             for r in S.RATERS:
                 rr = []
+                mq.append([[int(round(250 * (ex[f"M/{form}/{r}/{c}/{q}"] - 1))) for q in qall] for c in cids])
                 for c in cids:
                     rr.append([int(round(1000 * np.mean([(ex[f"M/{form}/{r}/{c}/{q}"] - 1) / 4 for q in sorted(qkey[s])]))) for s in SCORES])
                 mm.append(rr)
             data[form].append(mm)
+            dataq[form].append(mq)
             timing[m["id"]] = json.loads((d / m["id"] / "timing.json").read_text())["s_per_prompt"]
     out = {"mock": False, "note": "Logit readout, expected rating over digits 1 to 5, rescaled to 0 to 1.",
            "generated": __import__("time").strftime("%Y-%m-%d"), "scores": SCORES, "forms": forms, "raters": raters, "chars": chars,
@@ -92,6 +95,10 @@ def main():
            "V": data}
     p = HERE / "viewer/selfb.json"
     p.write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+    # per-question values, for regrouping questions on the map's axes: Q[form][model][rater][char][question], per mille
+    pq = HERE / "viewer/selfb_q.json"
+    pq.write_text(json.dumps({"questions": [q.split(":")[1] for q in qall], "kinds": [q.split(":")[0] for q in qall], "Q": dataq}, separators=(",", ":")))
+    print(pq.name, round(pq.stat().st_size / 1e6, 2), "MB")
     print(p, round(p.stat().st_size / 1e6, 2), "MB;", len(models), "models;", [f["id"] for f in forms], len(raters), "raters", len(chars), "chars")
 
 
