@@ -1,0 +1,17 @@
+{
+ "load_s": 31.212705612182617,
+ "score_s_this_session": 268.64508414268494,
+ "prompts_scored_this_session": 12788,
+ "s_per_prompt": 0.021007591815974738,
+ "rows": 13248,
+ "distinct_prompts": 12788,
+ "mean_tokens": 123.23553331248046,
+ "acts_bytes": 324993152,
+ "acts_shape": [
+  1824,
+  29,
+  3072
+ ],
+ "acts": "base",
+ "device": "cuda"
+}

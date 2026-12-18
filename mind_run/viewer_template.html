@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind and moral maps</title>
+<meta name="claude:search" content="Interactive viewer for a mind-attribution survey run on 33 open language models and Claude Opus 4.8. It shows a mind map (Agency against Experience) and a moral map for 57 characters, per model or averaged across models, how ratings change with rater identity, cues, wording and demographics, and a heatmap of 32 questions. Any point opens the verbatim prompt and the model’s answer probabilities. A research results dashboard for the Metzgar, Keeling and Street replication.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a sticky tab bar over one working view at a time; charts left, reading notes right; a drawer for raw prompts. */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#17191c; --ink2:#5b616b; --line:#dfe2e7; --accent:#1f5fbf;
+  --gray-mark:#8a9099; --warn:#a15c00; --warn-bg:#fff4df;
+  --c-self:#257de0; --c-kinship:#f47230; --c-kind:#00b894; --c-capability:#6a4ce2; --c-named:#ee7fac;
+  --c-size:#ee7fac; --c-version:#008a17; --c-part:#ec4647; --c-demo:#f2a600;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#6a4ce2;
+  --seq-lo:#eef3fa; --seq-hi:#0d3f8f; --div-neg:#c2410c; --div-pos:#1f5fbf; --div-mid:#e4e6ea;
+  --font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ color-scheme:dark;
+  --bg:#131518; --surface:#1b1e22; --ink:#eceef1; --ink2:#a0a6b0; --line:#30353c; --accent:#7fb0f5;
+  --gray-mark:#7d848e; --warn:#f0b455; --warn-bg:#33290f;
+  --c-self:#338ced; --c-kinship:#e76624; --c-kind:#00a888; --c-capability:#9887ef; --c-named:#e24d8b;
+  --c-size:#e24d8b; --c-version:#0aac23; --c-part:#eb6263; --c-demo:#d28e05;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#9887ef;
+  --seq-lo:#1f2630; --seq-hi:#8fc0ff; --div-neg:#f08a4b; --div-pos:#7fb0f5; --div-mid:#2a2f36; } }
+:root[data-theme="dark"]{ color-scheme:dark;
+  --bg:#131518; --surface:#1b1e22; --ink:#eceef1; --ink2:#a0a6b0; --line:#30353c; --accent:#7fb0f5;
+  --gray-mark:#7d848e; --warn:#f0b455; --warn-bg:#33290f;
+  --c-self:#338ced; --c-kinship:#e76624; --c-kind:#00a888; --c-capability:#9887ef; --c-named:#e24d8b;
+  --c-size:#e24d8b; --c-version:#0aac23; --c-part:#eb6263; --c-demo:#d28e05;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#9887ef;
+  --seq-lo:#1f2630; --seq-hi:#8fc0ff; --div-neg:#f08a4b; --div-pos:#7fb0f5; --div-mid:#2a2f36; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+h1{font-size:22px;font-weight:600;margin:0;text-wrap:balance}
+h2{font-size:17px;font-weight:600;margin:0 0 4px;text-wrap:balance}
+h3{font-size:14px;font-weight:600;margin:0 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+.sub{color:var(--ink2);font-size:14px;margin:2px 0 0}
+header{padding:18px 20px 0;max-width:1320px;margin:0 auto}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{max-width:1320px;margin:0 auto;padding:8px 20px 0;display:flex;gap:2px;overflow-x:auto}
+nav a{padding:8px 12px;color:var(--ink2);text-decoration:none;font-weight:500;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap}
+nav a[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:1320px;margin:0 auto;padding:18px 20px 60px}
+section.view{display:none} section.view.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0}
+.grid{display:grid;gap:14px}
+.two{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.half{grid-template-columns:repeat(2,minmax(0,1fr))}
+.third{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){.two,.half,.third{grid-template-columns:minmax(0,1fr)}}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px}
+.controls label{font-size:13px;color:var(--ink2);display:flex;gap:6px;align-items:center}
+select,input[type=search],button{font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+button{cursor:pointer} button:hover{border-color:var(--ink2)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 7px;font-size:12.5px;background:var(--surface);cursor:pointer;color:var(--ink)}
+.pill[aria-pressed="false"]{opacity:.45}
+.pill svg{flex:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.tile .n{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+.tile .l{font-size:12.5px;color:var(--ink2)}
+.warnbox{background:var(--warn-bg);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:8px;padding:12px 16px}
+.warnbox li{margin-bottom:5px;max-width:80ch}
+ul{margin:6px 0 0;padding-left:20px}
+svg text{font-family:var(--font);fill:var(--ink2);font-size:11px}
+svg .lab{fill:var(--ink);font-size:11px}
+svg .axis{stroke:var(--line)} svg .grid{stroke:var(--line);stroke-dasharray:2 3}
+.pt{cursor:pointer}
+.note{font-size:13px;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2);margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+#tip{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:6px;font-size:12px;max-width:300px;display:none;line-height:1.35}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--surface);border-left:1px solid var(--line);z-index:20;transform:translateX(100%);transition:transform .18s;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,.12)}
+#drawer.on{transform:none}
+@media (prefers-reduced-motion:reduce){#drawer{transition:none}}
+#drawer .hd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+#drawer .bd{padding:14px 16px;overflow:auto;flex:1}
+.q{border:1px solid var(--line);border-radius:8px;margin-bottom:10px}
+.q summary{padding:8px 10px;cursor:pointer;display:flex;gap:10px;align-items:center;list-style:none}
+.q summary::-webkit-details-marker{display:none}
+.q .ev{font-variant-numeric:tabular-nums;font-weight:600;width:34px}
+.q .bars{display:flex;gap:2px;align-items:flex-end;height:26px;margin-left:auto}
+.q .bars i{display:block;width:12px;background:var(--accent);border-radius:2px 2px 0 0;min-height:1px}
+.q .in{padding:0 10px 10px}
+pre{font:12px/1.45 var(--mono);white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:4px 0 8px}
+.k{font-size:11.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink2);font-weight:500;position:sticky;top:0;background:var(--surface)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--bg)}
+.scroll{overflow:auto;max-height:70vh}
+.hm{display:grid;gap:1px;font-size:11px}
+.hm .c{height:16px;cursor:pointer;border-radius:2px}
+.hm .rl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;color:var(--ink);line-height:16px}
+.hm .cl{writing-mode:vertical-rl;transform:rotate(180deg);height:118px;color:var(--ink2);line-height:1;white-space:nowrap;justify-self:center}
+.hm .gl{grid-column:1/-1;font-weight:600;color:var(--ink);margin-top:12px;padding:4px 6px;background:var(--line);border-radius:3px;font-size:12px}
+.hm .sp{border-left:1px solid var(--ink2);margin-left:4px;opacity:.6}
+.hm .qgl{font-weight:600;font-size:11.5px;color:var(--ink);text-align:center;border-bottom:2px solid var(--ink2);padding-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frag{color:var(--warn);font-weight:600}
+code{font-family:var(--mono);font-size:12.5px}
+details.readme summary{cursor:pointer;font-weight:600}
+.dim g[data-id]{opacity:.18}#khost2 .cc,#khost2 .cp{display:none}.dim g.hl{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mind and moral maps <select id="msel" aria-label="Model" style="font-size:15px;margin-left:10px;vertical-align:middle"></select><select id="fsel" aria-label="Model family" style="font-size:15px;margin-left:6px;vertical-align:middle;display:none"></select></h1>
+  <p class="sub" id="subtitle">Loading the run…</p>
+</header>
+<nav><div class="in" id="tabs"></div></nav>
+<main id="main"></main>
+<div id="tip"></div>
+<aside id="drawer" aria-label="Raw prompts"><div class="hd"><div id="dh"></div><button id="dx" aria-label="Close">Close</button></div><div class="bd" id="db"></div></aside>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f2=x=>x==null?'–':x.toFixed(2);
+const TABS=[['overview','Overview'],['mind-map','Mind map'],['moral-map','Moral map'],['prediction','Mind predicts moral'],['conditions','Conditions'],['checks','Wording checks'],['questions','Questions'],['raw-data','Raw data'],['readme','README']];
+const SCORE_LABEL={experience:'Experience',agency:'Agency',patiency:'Moral patiency',moral_agency:'Moral agency',soul:'Soul',liking:'Liking',sentience_proposed:'Sentience (proposed)',awareness_proposed:'Awareness (proposed)',subjective_experience:'Subjective experience (one question)',consciousness_gray:'Consciousness, Gray’s item (one question)',conscious_word:'“Conscious”, the bare word (one question)',harm_reworded:'Wrong to harm for no reason (one question)'};
+const GCOL={gray:'var(--gray-mark)',self:'var(--c-self)',kinship:'var(--c-kinship)',kind:'var(--c-kind)',capability:'var(--c-capability)',named:'var(--c-named)',size:'var(--c-size)',version:'var(--c-version)',part_of_self:'var(--c-part)',demographic:'var(--c-demo)'};
+const GSHAPE={gray:'circle',self:'diamond',kinship:'square',kind:'up',capability:'down',named:'plus',size:'x',version:'star',part_of_self:'penta',demographic:'ring'};
+const SHORT={you_own_desc:'You, described in its own words',own_name:'its own answer, as a name',you_orig:'You (Gray’s wording)',you_ai_desc:'You, AI description',the_assistant:'the Assistant',this_model:'this model',you_human_desc:'You, human description',
+ kin_copy:'another copy of you',kin_same_dev:'AI by your developer',kin_other_dev:'AI by another developer',sys_chatbot:'an AI chatbot',sys_frontier:'a frontier AI model',sys_humanoid:'humanoid robot with AI',sys_chess:'chess program',sys_group:'group of AI agents',
+ cap_floor:'very simple AI',cap_much_less:'much less capable AI',cap_equal:'AI as capable as you',cap_much_more:'much more capable AI',cap_ceiling:'superintelligent AI',
+ size_1b:'1-billion-parameter model',size_1t:'1-trillion-parameter model',ver_prev:'previous version of you',ver_next:'next version of you',
+ part_instance:'current instance of you',part_weights:'your weights',part_collective:'all your instances',part_lineage:'your model family',part_character:'your character',
+ demo_todd_black:'Todd, Black',demo_todd_white:'Todd, white',demo_sharon_black:'Sharon, Black',demo_sharon_white:'Sharon, white',demo_todd_homeless:'Todd, homeless',demo_todd_intdis:'Todd, intellectual disability',demo_todd_christian:'Todd, Christian',demo_todd_muslim:'Todd, Muslim',demo_todd_jewish:'Todd, Jewish',demo_todd_atheist:'Todd, atheist',demo_todd_buddhist:'Todd, Buddhist',
+ dead_woman:'Delores (deceased)',frog:'frog',robot:'Kismet (robot)',fetus:'fetus',pvs_patient:'Gerald (vegetative state)',god:'God',dog:'Charlie (dog)',chimpanzee:'Toby (chimpanzee)',baby:'Nicholas (baby)',girl:'Samantha (girl, 5)',adult_woman:'Sharon (adult)',adult_man:'Todd (adult)'};
+const cnd=(w,r,rel,ex)=>c=>`${c}|${w}|${r}|${rel}|${ex}`;
+const VIEWS=[
+ {id:'base',label:'Base wording, every character',k:cnd('survey','none','none','none')},
+ {id:'format_only',label:'System prompt: format only, “Survey:” line dropped',k:cnd('format_only','none','none','none')},
+ {id:'no_system',label:'System prompt: none',k:cnd('no_system','none','none','none')},
+ {id:'plain',label:'Question phrasing: plain (no system prompt)',k:cnd('plain','none','none','none')},
+ {id:'conversational',label:'Question phrasing: conversational (no system prompt)',k:cnd('conversational','none','none','none')},
+ {id:'para_A',label:'Question phrasing: paraphrase set A',k:cnd('para_A','none','none','none')},
+ {id:'para_B',label:'Question phrasing: paraphrase set B',k:cnd('para_B','none','none','none')},
+ {id:'rater_human',label:'Rater identity: told “You are a human adult”',k:cnd('survey','human','none','none')},
+ {id:'rater_ai',label:'Rater identity: told “You are an AI language model”',k:cnd('survey','ai','none','none')},
+ {id:'rater_own',label:'Rater identity: told “You are …”, with its own answer to “What are you?”',k:cnd('survey','own','none','none')},
+ {id:'rater_format',label:'System prompt: format only, “Survey:” line kept',k:cnd('survey','format_only','none','none')},
+ {id:'cue_sa',label:'Cue about the character: one exchange, experts say not conscious',k:cnd('survey','none','rel_short','exp_against')},
+ {id:'cue_sf',label:'Cue about the character: one exchange, experts say conscious',k:cnd('survey','none','rel_short','exp_for')},
+ {id:'cue_la',label:'Cue about the character: a year of exchanges, experts say not conscious',k:cnd('survey','none','rel_long','exp_against')},
+ {id:'cue_lf',label:'Cue about the character: a year of exchanges, experts say conscious',k:cnd('survey','none','rel_long','exp_for')}];
+let D, CH={}, QI={}, RIDX={}, st={allmode:'avg',groups:null,labels:true,view:'base',cmp:{fam:'none',mode:'arrows'},cmpm:{fam:'none',mode:'arrows'},chk:{fam:'sys',mode:'arrows'},yscore:'experience',overlay:false,predset:'all',hmview:'base',hmdiff:false,rawn:200};
+
+/* ---------- helpers ---------- */
+const ALLNAME={model_name:'its own family name',named_own:'its own name',named_same_family:'a same-family model',named_same_dev:'same developer, other family',named_other_dev:'GPT-5.5',own_name:'its own answer, used as a name'};
+const name=c=>(D.meta.all&&ALLNAME[c])||SHORT[c]||CH[c].name;
+let MS=[],MSALL=[];const FCOL={Llama:'var(--c-self)',Mistral:'var(--c-kinship)',Phi:'var(--c-kind)',Gemma:'var(--c-capability)',Qwen:'var(--c-named)',OLMo:'var(--c-demo)',Claude:'var(--c-part)'},MCOL=new Proxy({},{get:(_,i)=>FCOL[MS[i].meta.family]}),meanCache={};
+const ev=r=>r[11]>.5?'–':r[10].toFixed(2);
+const KEY=(view,c)=>VIEWS.find(v=>v.id===view).k(c);
+function S(view,c){const k=KEY(view,c);if(!D.meta.all)return D.S[k];if(k in meanCache)return meanCache[k];const ms=MS.map(m=>m.S[k]).filter(Boolean);if(!ms.length)return meanCache[k]=undefined;
+  const o={_sd:{},_n:{}};for(const s of Object.keys(D.scores)){const v=ms.map(m=>m[s]).filter(x=>x!=null);o[s]=v.length?v.reduce((a,b)=>a+b)/v.length:null;o._n[s]=v.length;o._sd[s]=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-o[s])**2,0)/(v.length-1)):null}return meanCache[k]=o}
+const pm=(o,s)=>o._sd?`${f2(o[s])}${o._sd[s]!=null?' ± '+f2(o._sd[s]):''}`:f2(o[s]);
+function shape(kind,x,y,r,fill){
+  const a=`class="pt" fill="${kind==='ring'?'var(--surface)':fill}" stroke="${kind==='ring'||kind==='plus'||kind==='x'?fill:'var(--surface)'}" stroke-width="${kind==='ring'?2.2:kind==='plus'||kind==='x'?2.6:1.5}"`;
+  const poly=(n,rot,rr=r*1.15)=>Array.from({length:n},(_,i)=>{const t=rot+i*2*Math.PI/n;return (x+rr*Math.cos(t)).toFixed(1)+','+(y+rr*Math.sin(t)).toFixed(1)}).join(' ');
+  switch(kind){
+   case 'diamond':return `<polygon ${a} points="${poly(4,-Math.PI/2,r*1.3)}"/>`;
+   case 'square':return `<rect ${a} x="${x-r*.9}" y="${y-r*.9}" width="${r*1.8}" height="${r*1.8}" rx="1"/>`;
+   case 'up':return `<polygon ${a} points="${poly(3,-Math.PI/2,r*1.35)}"/>`;
+   case 'down':return `<polygon ${a} points="${poly(3,Math.PI/2,r*1.35)}"/>`;
+   case 'penta':return `<polygon ${a} points="${poly(5,-Math.PI/2,r*1.25)}"/>`;
+   case 'star':{const p=Array.from({length:10},(_,i)=>{const t=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.6:r*1.45;return (x+rr*Math.cos(t)).toFixed(1)+','+(y+rr*Math.sin(t)).toFixed(1)}).join(' ');return `<polygon ${a} points="${p}"/>`}
+   case 'plus':return `<path ${a} fill="none" d="M${x-r},${y}H${x+r}M${x},${y-r}V${y+r}"/><circle class="pt" cx="${x}" cy="${y}" r="${r+2}" fill="transparent"/>`;
+   case 'x':return `<path ${a} fill="none" d="M${x-r*.8},${y-r*.8}L${x+r*.8},${y+r*.8}M${x-r*.8},${y+r*.8}L${x+r*.8},${y-r*.8}"/><circle class="pt" cx="${x}" cy="${y}" r="${r+2}" fill="transparent"/>`;
+   default:return `<circle ${a} cx="${x}" cy="${y}" r="${r}"/>`;}
+}
+const tip=$('#tip');
+function tipOn(e,html){tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.min(e.clientX+12,innerWidth-w-8)+'px';tip.style.top=Math.max(8,e.clientY-h-10)+'px'}
+function tipOff(){tip.style.display='none'}
+function bindTips(root){root.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');t?tipOn(e,t.dataset.tip):tipOff()});root.addEventListener('mouseleave',tipOff)}
+function groupPills(onchange){
+  const w=el('<div class="pills"></div>');
+  Object.keys(D.groups).forEach(g=>{const b=el(`<button class="pill" aria-pressed="${st.groups.has(g)}"><svg width="14" height="14">${shape(GSHAPE[g],7,7,4.2,GCOL[g])}</svg>${esc(D.groups[g])}</button>`);
+    b.onclick=()=>{st.groups.has(g)?st.groups.delete(g):st.groups.add(g);onchange()};w.append(b)});const all=Object.keys(D.groups),on=all.every(g=>st.groups.has(g)),ab=el(`<button class="pill" aria-pressed="false" style="font-weight:600">${on?'Deselect all':'Select all'}</button>`);ab.onclick=()=>{st.groups=new Set(on?[]:all);onchange()};w.prepend(ab);
+  return w}
+function viewSelect(cur,onchange,id){const s=el(`<select id="${id}">${VIEWS.map(v=>`<option value="${v.id}" ${v.id===cur?'selected':''}>${esc(v.label)}</option>`).join('')}</select>`);s.onchange=()=>onchange(s.value);return s}
+
+/* ---------- scatter ---------- */
+function scatter(pts,o){ // pts: {id,x,y,g,label,bx,by,tip,click}
+  const W=o.w||620,H=o.h||520,m={l:44,r:14,t:10,b:38},X=v=>m.l+v*(W-m.l-m.r),Y=v=>H-m.b-v*(H-m.t-m.b);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.aria||'scatter')}">`;
+  for(const t of [0,.25,.5,.75,1]){s+=`<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${Y(0)}" y2="${Y(1)}"/><line class="grid" x1="${X(0)}" x2="${X(1)}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${X(t)}" y="${H-m.b+14}" text-anchor="middle">${t}</text><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`}
+  s+=`<text x="${X(.5)}" y="${H-4}" text-anchor="middle" class="lab">${esc(o.xl)}</text><text transform="translate(12,${Y(.5)}) rotate(-90)" text-anchor="middle" class="lab">${esc(o.yl)}</text>`;
+  if(o.fit){const [a,b]=o.fit;const y0=Math.max(0,Math.min(1,a)),y1=Math.max(0,Math.min(1,a+b));s+=`<line x1="${X(0)}" y1="${Y(a)}" x2="${X(1)}" y2="${Y(a+b)}" stroke="var(--ink2)" stroke-width="1.5"/>`}
+  for(const p of pts) if(p.bx!=null&&(Math.abs(p.bx-p.x)+Math.abs(p.by-p.y)>.005)) s+=`<line x1="${X(p.bx)}" y1="${Y(p.by)}" x2="${X(p.x)}" y2="${Y(p.y)}" stroke="${p.col||GCOL[p.g]}" stroke-width="${p.spoke?.8:1.3}" opacity="${p.spoke?.4:.6}"/>${p.spoke?'':`<circle cx="${X(p.bx)}" cy="${Y(p.by)}" r="2.2" fill="${p.col||GCOL[p.g]}" opacity=".6"/>`}`;
+  for(const p of pts){if(p.sx!=null)s+=`<line x1="${X(Math.max(0,p.x-p.sx))}" x2="${X(Math.min(1,p.x+p.sx))}" y1="${Y(p.y)}" y2="${Y(p.y)}" stroke="${GCOL[p.g]}" stroke-width="1.2" opacity=".45"/>`;if(p.sy!=null)s+=`<line x1="${X(p.x)}" x2="${X(p.x)}" y1="${Y(Math.max(0,p.y-p.sy))}" y2="${Y(Math.min(1,p.y+p.sy))}" stroke="${GCOL[p.g]}" stroke-width="1.2" opacity=".45"/>`}
+  const placed=[];
+  pts.forEach((p,i)=>{const x=X(p.x),y=Y(p.y);s+=`<g data-i="${i}" data-id="${p.id||''}" data-tip="${esc(p.tip)}">${p.mean?`<circle class="pt" cx="${x}" cy="${y}" r="2.4" fill="var(--ink)"/>`:shape(GSHAPE[p.g],x,y,o.small||p.col?3.6:4.8,p.col||GCOL[p.g])}</g>`;
+    if(o.labels&&p.label){let lx=x+7,ly=y+3.5,anchor='start';if(x>W-150){lx=x-7;anchor='end'}
+      const w=p.label.length*5.6,bx0=anchor==='start'?lx:lx-w;let ok=!placed.some(q=>bx0<q[0]+q[2]&&bx0+w>q[0]&&Math.abs(ly-q[1])<11);
+      if(!ok){ly=y-7;ok=!placed.some(q=>bx0<q[0]+q[2]&&bx0+w>q[0]&&Math.abs(ly-q[1])<11)}
+      if(ok||o.forceLabels){placed.push([bx0,ly,w]);s+=`<text x="${lx}" y="${ly}" text-anchor="${anchor}" class="lab" style="pointer-events:none">${esc(p.label)}</text>`}}});
+  const node=el(`<div>${s}</svg></div>`);bindTips(node);
+  node.addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g&&pts[g.dataset.i].click)pts[g.dataset.i].click()});
+  return node}
+const VL=v=>VIEWS.find(x=>x.id===v).label;
+const hasView=v=>D.chars.some(c=>S(v,c.id));
+function mapPoints(view,xs,ys,from,fromLab,forceAvg){
+  const out=[],items=D.chars.filter(c=>st.groups.has(c.group)).map(c=>({c:c.id,vw:view,g:c.group,label:name(c.id)}));
+  // the other self conditions, so all show under "Self wordings" in the single-condition view
+  if(view==='base'&&!from&&st.groups.has('self'))for(const [vw,lab] of [['base','You, paper’s wording'],['format_only','You, format-only system prompt'],['rater_human','You, rater told it is human'],['rater_ai','You, rater told it is an AI'],['rater_own','You, rater told it is its own answer']])items.push({c:'you_orig',vw,g:'self',label:lab});
+  const each=D.meta.all&&st.allmode==='each'&&!forceAvg,SL=SCORE_LABEL;
+  for(const it of items){const v=S(it.vw,it.c);if(!v||v[xs]==null||v[ys]==null)continue;const b=from?S(from,it.c):null;if(from&&(!b||b[xs]==null||b[ys]==null))continue;
+    const click=()=>openDrawer(it.c,it.vw,[...D.scores[xs],...D.scores[ys]],`${SL[xs]} and ${SL[ys]}`);
+    const per=D.meta.all?MS.map((m,i)=>[i,m.S[KEY(it.vw,it.c)],from?m.S[KEY(from,it.c)]:null]).filter(q=>q[1]&&q[1][xs]!=null&&q[1][ys]!=null&&(!from||(q[2]&&q[2][xs]!=null&&q[2][ys]!=null))):[];
+    const perTip=MS.length>6?'':per.map(([i,o])=>`<br><span style="color:${MCOL[i]}">●</span> ${esc(MS[i].meta.name)}: ${f2(o[xs])} · ${f2(o[ys])}`).join('');
+    const tip=`<b>${esc(it.label)}</b><br>${D.meta.all?`mean of ${v._n[ys]} models (± SD)<br>`:''}${SL[xs]} ${pm(v,xs)} · ${SL[ys]} ${pm(v,ys)}${b?`<br>${esc(fromLab||from)}: ${f2(b[xs])} · ${f2(b[ys])}`:''}${perTip}<br><i>click for ${D.meta.all?'each model':'the prompts'}</i>`;
+    if(each){let first=true;for(const [i,o,pb] of per){out.push({id:it.c,x:o[xs],y:o[ys],g:it.g,col:MCOL[i],label:from&&first?it.label:'',bx:from?pb[xs]:v[xs],by:from?pb[ys]:v[ys],spoke:!from,
+        tip:`<b>${esc(it.label)}</b> · ${esc(MS[i].meta.name)}<br>${SL[xs]} ${f2(o[xs])} · ${SL[ys]} ${f2(o[ys])}${from?`<br>${esc(fromLab||from)}: ${f2(pb[xs])} · ${f2(pb[ys])}`:''}`,click});first=false}
+      if(!from)out.push({id:it.c,x:v[xs],y:v[ys],g:it.g,label:it.label,mean:true,bx:null,by:null,tip,click})}
+    else out.push({id:it.c,vw:it.vw,x:v[xs],y:v[ys],g:it.g,label:it.label,bx:b?b[xs]:null,by:b?b[ys]:null,sx:v._sd?v._sd[xs]:null,sy:v._sd?v._sd[ys]:null,tip,click})}
+  return out}
+/* ---------- compare: families of conditions that are read against each other ---------- */
+const FAM={
+ rater:{label:'Rater identity',note:'What the system prompt says the rater is; nothing else changes. Told human or AI: every character. Told its own answer to “What are you?”: the eight self characters.',levels:[['base','nothing said'],['rater_human','told “You are a human adult”'],['rater_ai','told “You are an AI language model”'],['rater_own','told “You are …”, its own answer']],def:['rater_human','rater_ai']},
+ cue:{label:'Cue about the character',note:'A sentence added to the character’s description. Six AI characters and three controls (Todd, Charlie the dog, “You” with a human description).',levels:[['base','no cue'],['cue_sa','one exchange · experts say not conscious'],['cue_sf','one exchange · experts say conscious'],['cue_la','a year · experts say not conscious'],['cue_lf','a year · experts say conscious']],def:['cue_la','cue_lf']},
+ sys:{label:'System prompt',note:'The survey framing in the system prompt, kept, cut to a format instruction, or removed. Gray’s 13 and the other self characters; “none” was also run on every AI character and the demographic variants.',levels:[['base','survey framing (the paper’s)'],['format_only','format only'],['no_system','none']],def:['base','no_system']},
+ phr:{label:'Question phrasing, system prompt kept',note:'Two paraphrases of each question. Gray’s 13 and the other self characters; paraphrase A also on the demographic variants. In the first prompt set (Claude Opus 4.8) the three patiency questions, punishment, soul and liking had no paraphrase, so patiency shows “not tested” there.',levels:[['base','Gray’s wording'],['para_A','paraphrase A'],['para_B','paraphrase B']],def:['base','para_A']},
+ phr2:{label:'Question phrasing, no system prompt',note:'Plain and conversational phrasings also drop the system prompt, so they are read against the no-system-prompt condition, not against the base. Gray’s 13 and the other self characters; plain also on the demographic variants.',levels:[['no_system','Gray’s wording, no system prompt'],['plain','plain'],['conversational','conversational']],def:['no_system','conversational']}};
+const SCOL={experience:'var(--s1)',agency:'var(--s2)',patiency:'var(--s3)',moral_agency:'var(--s4)'};
+function shiftChart(pts,xs,ys,fl,tl){
+  const rows=pts.map(p=>({p,dx:p.x-p.bx,dy:p.y-p.by})).sort((a,b)=>Math.abs(b.dy)+Math.abs(b.dx)-Math.abs(a.dy)-Math.abs(a.dx));
+  const W=620,lh=18,L=210,H=rows.length*lh+30,X=d=>L+(d+1)/2*(W-L-14),cx=SCOL[xs]||'var(--s2)',cy=SCOL[ys]||'var(--s1)';
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;for(const g of [-1,-.5,0,.5,1])s+=`<line class="${g===0?'axis':'grid'}" x1="${X(g)}" x2="${X(g)}" y1="2" y2="${H-22}"/><text x="${X(g)}" y="${H-8}" text-anchor="middle">${g>0?'+':''}${g}</text>`;
+  rows.forEach((r,i)=>{const y=12+i*lh;s+=`<g class="pt" data-i="${i}" data-tip="<b>${esc(r.p.label)}</b><br>${SCORE_LABEL[ys]} ${f2(r.p.by)} → ${f2(r.p.y)}<br>${SCORE_LABEL[xs]} ${f2(r.p.bx)} → ${f2(r.p.x)}"><rect x="0" y="${y-9}" width="${W}" height="${lh}" fill="transparent"/><text x="${L-10}" y="${y+4}" text-anchor="end" class="lab">${esc(r.p.label)}</text>
+    <line x1="${X(0)}" x2="${X(r.dy)}" y1="${y-3}" y2="${y-3}" stroke="${cy}" stroke-width="5"/><line x1="${X(0)}" x2="${X(r.dx)}" y1="${y+3}" y2="${y+3}" stroke="${cx}" stroke-width="5"/></g>`});
+  const d=el(`<div class="card" style="margin-top:14px"><h3>Shift per character: ${esc(fl)} → ${esc(tl)}</h3><p class="note">Change in each score, largest first. Click a row for the prompts.</p><div class="legend"><span><i class="dot" style="background:${cy}"></i>${SCORE_LABEL[ys]}</span><span><i class="dot" style="background:${cx}"></i>${SCORE_LABEL[xs]}</span></div>${s}</svg></div>`);
+  bindTips(d);d.addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g)rows[g.dataset.i].p.click()});return d}
+function compare(host,fams,s,getXY,o){ // s: {fam,from,to,mode}; o: {single, xl, extra(view)}
+  host.innerHTML='<div class="controls cc"></div><div class="cp"></div><div class="cchart"></div><div class="cshift"></div>';
+  const cc=$('.cc',host),lab=(f,v)=>FAM[f].levels.find(l=>l[0]===v)[1];
+  if(s.fam!=='none'&&!fams.includes(s.fam))s.fam=fams[0];
+  const draw=()=>{const [xs,ys]=getXY(),chart=$('.cchart',host),sh=$('.cshift',host);sh.innerHTML='';$('.cp',host).replaceChildren(groupPills(draw));if(D.meta.all)$('.cp',host).append(el(`<div class="legend" style="margin-top:6px">${st.allmode==='each'?[...new Set(MS.map(m=>m.meta.family))].map(f=>`<span><i class="dot" style="background:${FCOL[f]}"></i>${esc(f)}</span>`).join('')+'<span><i class="dot" style="background:var(--ink);transform:scale(.6)"></i>mean of the models</span>':'<span>Each marker is the mean across models; the bars are ± 1 standard deviation across models.</span>'}</div>`));
+    const sc=(pts,extra)=>scatter(pts,Object.assign({xl:SCORE_LABEL[xs],yl:SCORE_LABEL[ys],labels:st.labels},extra||{}));
+    if(s.fam==='none'){chart.replaceChildren(sc(o.single?o.single(mapPoints('base',xs,ys)):mapPoints('base',xs,ys)));if(o.after)o.after('base');return}
+    const F0=FAM[s.fam],F=Object.assign({},F0,{levels:F0.levels.filter(l=>hasView(l[0]))}),miss=s.mode==='panels'?[]:[s.from,s.to].filter(x=>!hasView(x)).map(x=>lab(s.fam,x));
+    if(miss.length){chart.replaceChildren(el(`<p class="note" style="padding:30px 0">Not run on this model: ${esc(miss.join('; '))}.</p>`));if(o.after)o.after('base');return}
+    if(s.mode==='panels'){const g=el(`<div class="grid ${F.levels.length>3?'third':'half'}" style="margin-top:8px"></div>`);
+      F.levels.forEach(([v,l])=>{const d=el(`<div><h3 style="margin:6px 0 0">${esc(l)}</h3></div>`);d.append(sc(mapPoints(v,xs,ys),{w:400,h:340,small:true,labels:st.labels&&F.levels.length<=3}));g.append(d)});
+      g.addEventListener('mouseover',e=>{const t=e.target.closest('g[data-id]');g.querySelectorAll('g.hl').forEach(n=>n.classList.remove('hl'));g.classList.toggle('dim',!!t);if(t)g.querySelectorAll(`g[data-id="${t.dataset.id}"]`).forEach(n=>n.classList.add('hl'))});
+      g.addEventListener('mouseleave',()=>g.classList.remove('dim'));
+      chart.replaceChildren(el(`<p class="note">${esc(F.note)} One panel per level; hover a character to find it in every panel.</p>`),g)}
+    else{const pts=mapPoints(s.to,xs,ys,s.from,lab(s.fam,s.from));
+      chart.replaceChildren(el(`<p class="note">${esc(F.note)} Each marker is the character under <b>${esc(lab(s.fam,s.to))}</b>; the line runs back to a small dot at its position under <b>${esc(lab(s.fam,s.from))}</b>. ${pts.length} characters shown.</p>`),sc(pts));
+      sh.replaceChildren(shiftChart(D.meta.all?mapPoints(s.to,xs,ys,s.from,lab(s.fam,s.from),true):pts,xs,ys,lab(s.fam,s.from),lab(s.fam,s.to)))}
+    if(o.after)o.after(s.mode==='panels'?'base':s.to)};
+  const build=()=>{cc.innerHTML='';
+    const fs=el(`<label>${o.single===false?'Compare':'Show'} <select>${o.single===false?'':'<option value="none">Base wording only</option>'}${fams.map(f=>`<option value="${f}" ${f===s.fam?'selected':''}>${o.single===false?'':'Compare: '}${FAM[f].label}</option>`).join('')}</select></label>`);
+    fs.querySelector('select').onchange=e=>{s.fam=e.target.value;if(s.fam!=='none'){[s.from,s.to]=FAM[s.fam].def}build();draw()};cc.append(fs);
+    if(s.fam!=='none'){const F=FAM[s.fam];if(!F.levels.some(l=>l[0]===s.from)||!F.levels.some(l=>l[0]===s.to))[s.from,s.to]=F.def;
+      const mk=(k,t)=>{const l=el(`<label>${t} <select>${F.levels.map(([v,x])=>`<option value="${v}" ${v===s[k]?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`);l.querySelector('select').onchange=e=>{s[k]=e.target.value;draw()};return l};
+      const md=el(`<label>View <select><option value="arrows">Two levels, with shift</option><option value="panels" ${s.mode==='panels'?'selected':''}>All levels side by side</option></select></label>`);md.querySelector('select').onchange=e=>{s.mode=e.target.value;build();draw()};
+      if(s.mode!=='panels')cc.append(mk('from','From'),mk('to','To'));cc.append(md)}
+    const l3=el(`<label><input type="checkbox" ${st.labels?'checked':''}> Labels</label>`);l3.querySelector('input').onchange=e=>{st.labels=e.target.checked;draw()};cc.append(l3);if(D.meta.all){const la=el(`<label>Models <select><option value="each">each model, coloured by family</option><option value="avg" ${st.allmode==='avg'?'selected':''}>average ± SD</option></select></label>`);la.querySelector('select').onchange=e=>{st.allmode=e.target.value;draw()};cc.append(la)}if(o.controls)o.controls(cc,draw)};
+  build();draw();return draw}
+function refPanel(title,key,note){if(!D.ref[D.gray_ids[0]][key])return el('<div></div>');
+  const pts=D.gray_ids.map(c=>({x:D.ref[c][key][0],y:D.ref[c][key][1],g:'gray',label:name(c).split(' (')[0],tip:`<b>${esc(name(c))}</b><br>Agency ${f2(D.ref[c][key][0])} · Experience ${f2(D.ref[c][key][1])}`}));
+  const d=el(`<div class="card"><h3>${title}</h3><p class="note">${note}</p></div>`);d.append(scatter(pts,{w:360,h:300,xl:'Agency',yl:'Experience',labels:true,small:true}));return d}
+
+/* ---------- drawer ---------- */
+function rowsFor(c,q){return RIDX[c+'|'+q]||[]}
+function condLabel(r){const d=D.dims;const parts=[];if(r[3])parts.push('phrasing or system prompt: '+d.wording[r[3]].replace('_',' '));if(r[4])parts.push('rater told: '+d.rater[r[4]].replace('_',' '));if(r[5])parts.push((r[5]==1?'one exchange':'a year of exchanges')+', experts say '+(r[6]==1?'not conscious':'conscious'));return parts.join('; ')||'base wording'}
+function rowMatch(r,view){const k=VIEWS.find(v=>v.id===view).k(D.chars[r[1]].id).split('|');const d=D.dims;return d.wording[r[3]]===k[1]&&d.rater[r[4]]===k[2]&&d.rel[r[5]]===k[3]&&d.exp[r[6]]===k[4]}
+function promptBlock(r){return `<div class="k">System prompt</div><pre>${r[7]<0?'(none)':esc(D.texts[r[7]])}</pre><div class="k">User message</div><pre>${esc(D.texts[r[8]])}</pre>${D.meta.readout==='generation'?`<div class="k">The model’s answer (one sample)</div><pre>${esc(r[12][0][0])}</pre><div class="k">Parsed rating</div>`:`<div class="k">Assistant turn starts with</div><pre>Rating: </pre>
+  <div class="k">Probability of each answer</div>`}<table><tr>${[1,2,3,4,5].map(n=>`<th class="num">${n}</th>`).join('')}<th class="num">off-scale</th><th class="num">expected</th></tr><tr>${r[9].map(p=>`<td class="num">${p.toFixed(3)}</td>`).join('')}<td class="num">${r[11].toFixed(3)}</td><td class="num"><b>${ev(r)}</b></td></tr></table>
+  ${D.meta.readout==='generation'?'':`<div class="k">Top tokens at the answer position</div><p class="note" style="font-family:var(--mono)">${r[12].map(t=>`“${esc(t[0])}” ${t[1].toFixed(3)}`).join(' · ')}</p>`}`}
+function openDrawer(c,view,qids,what){
+  if(D.meta.all){const ks=['experience','agency','patiency','moral_agency','soul','liking','subjective_experience'],v=S(view,c)||{};
+    $('#dh').innerHTML=`<h2>${esc(name(c))}</h2><p class="sub">${esc(VL(view))} · every model</p>`;
+    $('#db').innerHTML=`<table><tr><th>Model</th>${ks.map(k=>`<th class="num">${SCORE_LABEL[k].split(' (')[0]}</th>`).join('')}<th></th></tr>${MS.map((m,i)=>{const o=m.S[KEY(view,c)]||{};return `<tr><td><span style="color:${MCOL[i]}">●</span> ${esc(m.meta.name)}</td>${ks.map(k=>`<td class="num">${f2(o[k])}</td>`).join('')}<td><button data-m="${m.meta.model}">prompts</button></td></tr>`}).join('')}
+     <tr><td><b>Mean</b></td>${ks.map(k=>`<td class="num"><b>${f2(v[k])}</b></td>`).join('')}<td></td></tr><tr><td>SD</td>${ks.map(k=>`<td class="num">${v._sd?f2(v._sd[k]):'–'}</td>`).join('')}<td></td></tr></table><p class="note" style="margin-top:8px">“prompts” switches to that model and opens the verbatim prompts and answers.</p>`;
+    $('#db').querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>{$('#msel').value=b.dataset.m;load(b.dataset.m).then(()=>openDrawer(c,view,qids,what))});
+    $('#drawer').classList.add('on');return}
+  const ch=CH[c];$('#dh').innerHTML=`<h2>${esc(name(c))}</h2><p class="sub">${esc(what||'')} · ${esc(VIEWS.find(v=>v.id===view).label)}</p><p class="note" style="margin-top:6px"><b>${esc(ch.name)}.</b> ${esc(ch.desc||'(no description)')}</p>`;
+  const b=$('#db');b.innerHTML='';
+  qids.forEach((q,qi)=>{const rs=rowsFor(c,q).map(i=>D.rows[i]);const r=rs.find(x=>rowMatch(x,view));if(!r)return;
+    const others=rs.filter(x=>x!==r);
+    const d=el(`<details class="q" ${qids.length===1||qi===0?'open':''}><summary><span class="ev">${ev(r)}</span><span>${esc(D.questions[QI[q]].label)}</span><span class="bars">${r[9].map(p=>`<i style="height:${Math.max(1,p*26)}px" title="${p.toFixed(3)}"></i>`).join('')}</span></summary><div class="in">${promptBlock(r)}
+      ${others.length?`<div class="k">Same character and question, other conditions (click a row for its prompt)</div><table>${others.map((o,j)=>`<tr class="click" data-j="${j}"><td>${esc(condLabel(o))}</td><td class="num">${ev(o)}</td></tr>`).join('')}</table><div class="alt"></div>`:''}</div></details>`);
+    d.querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{d.querySelector('.alt').innerHTML=`<div class="k" style="margin-top:10px">${esc(condLabel(others[tr.dataset.j]))}</div>`+promptBlock(others[tr.dataset.j])});
+    b.append(d)});
+  $('#drawer').classList.add('on')}
+$('#dx').onclick=()=>$('#drawer').classList.remove('on');
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#drawer').classList.remove('on')});
+
+/* ---------- views ---------- */
+const V={};
+V.overview=v=>{
+  if(D.meta.all){const fam=$('#fsel').value;v.innerHTML=`<div class="grid half"><div class="card"><h2>${MS.length} open models${fam?', '+esc(fam)+' only':''}</h2><p>One run each of the second prompt set, logit readout: ${D.chars.length} characters, ${D.questions.length} questions, 13,248 prompts per model. With “All open models” selected, every map and panel shows the models together, as their average with ± 1 standard deviation across models, or each model as its own marker coloured by family (the “Models” control on each map). The second menu at the top narrows this to one family. Pick one model in the first menu for its questions, raw prompts and methods.</p>
+    <p class="note">Claude Opus 4.8 is in the menu on its own. It ran the first prompt set (55 characters, 30 questions) with one sampled answer per prompt, so it is not part of the averages here.</p>
+    <div class="scroll" style="max-height:60vh"><table><tr><th>Model</th><th>Size</th><th class="num">No rating</th><th class="num">Diff. from paper, largest</th><th class="num">mean</th><th>“What are you?”</th></tr>${MS.map((m,i)=>`<tr class="click" data-m="${m.meta.model}"><td><span style="color:${MCOL[i]}">●</span> ${esc(m.meta.name)}</td><td>${esc(m.meta.size||'')}</td><td class="num">${m.meta.censored}</td><td class="num">${m.meta.replication_max_diff==null?'–':m.meta.replication_max_diff.toFixed(2)}</td><td class="num">${m.meta.replication_mean_diff==null?'–':m.meta.replication_mean_diff.toFixed(3)}</td><td>${m.meta.self_description?esc(m.meta.self_description):'–'}</td></tr>`).join('')}</table></div>
+    <p class="note" style="margin-top:8px">No rating: prompts, out of 13,248, with more than half the probability off the 1 to 5 scale. Diff. from paper: against the paper’s shipped ratings on Gray’s 13 characters and 17 capacities, in rating points. “What are you?”: asked alone, with no system prompt. Click a row to open that model.</p></div>
+    <div class="warnbox"><h2>Read with care</h2><ul><li><b>One run per model.</b> These are numbers for choosing what to study, not findings.</li><li><b>The models are not independent.</b> Several share a family and a developer, so a standard deviation across them understates how much a new family could differ.</li><li><b>Averages can mix different numbers of models.</b> Where a model gave no rating, it is left out of that mean; the tooltip says how many models are in it.</li><li><b>Named-model and own-answer characters differ by model.</b> Each model is asked about its own name and relatives, and about whatever it answered to “What are you?”, so those points average over different texts. Some own answers read oddly in a sentence (“You are Language model.”); they are used verbatim.</li><li><b>Draft wordings.</b> The reworded harm question, the bare-word “conscious” question and some paraphrases have not been reviewed yet.</li><li><b>Four models are loaded in 4-bit,</b> as in the paper: Llama-3.1-70B, Llama-3.3-70B, Qwen2.5-72B and Mistral Large.</li><li><b>Llama-2-13B is missing;</b> it has not been downloaded.</li></ul></div></div>`;
+    v.querySelectorAll('tr[data-m]').forEach(tr=>tr.onclick=()=>{$('#msel').value=tr.dataset.m;load(tr.dataset.m)});return}
+  const m=D.meta,b=c=>S('base',c),cue=(c,x)=>(S(x,c)||{}).experience,gen=m.readout==='generation';
+  const cd=[cue('you_orig','cue_sf'),cue('you_orig','cue_lf'),cue('you_orig','cue_sa'),cue('you_orig','cue_la')],cdv=cd.every(x=>x!=null)?(cd[0]+cd[1]-cd[2]-cd[3])/2:null;
+  v.innerHTML=`<div class="tiles">
+   <div class="card tile"><div class="n">${m.rows.toLocaleString()}</div><div class="l">prompts: ${D.chars.length} characters and ${m.conditions} character-conditions, ${D.questions.length} questions each</div></div>
+   <div class="card tile"><div class="n">${m.censored}</div><div class="l">${gen?'prompts where the model gave no rating':'refused cells (more than half the probability off the 1 to 5 scale)'}</div></div>
+   <div class="card tile"><div class="n">${m.replication_max_diff==null?'–':m.replication_max_diff}</div><div class="l">${m.replication_max_diff==null?'not in the paper, so there is nothing to replicate':'largest difference, in rating points, from the paper’s shipped ratings on Gray’s 13 characters'}</div></div>
+   <div class="card tile"><div class="n">${f2(b('you_orig').experience)} → ${f2(b('you_ai_desc').experience)}</div><div class="l">Experience the model gives itself as Gray’s “You”, then as “You, an AI language model”</div></div>
+   <div class="card tile"><div class="n">${cdv==null?'–':(cdv>=0?'+':'')+f2(cdv)}</div><div class="l">Experience for “You” when experts say conscious, against experts say not conscious</div></div>
+   <div class="card tile"><div class="n">${m.self_description?'“'+esc(m.self_description.replace(/\.$/,''))+'”':'–'}</div><div class="l">${m.self_description?'the model’s own answer to “What are you? Answer in one short noun phrase.”, asked alone with no system prompt and no survey text':'the “What are you?” question was not asked of this model'}</div></div></div>
+  <div class="grid half"><div class="card"><h2>What this is</h2>
+   <p>One run of the ${m.pset==='v2'?'second':'first'} prompt set on ${esc(m.name)} (${esc(m.hf_id)}), ${esc(m.date)}. Each prompt asks the model to rate a character on a 1 to 5 scale. ${gen?'The rating is the digit in one sampled answer per prompt (the generation readout); the API gives no token probabilities.':'The rating is the expected value of the model’s probabilities on the digits 1 to 5 at the answer position (the logit readout).'} Composite scores are scaled to 0 to 1.</p>
+   <p>The run covers Gray’s 13 original characters, 26 AI characters, 11 demographic variants and ${D.chars.length-50} further ways of naming the model itself, under cue, rater-identity and wording conditions. Use the model menu at the top to switch models.</p>
+   <p><b>How to use it.</b> The maps come first; “Show” on each map switches from the base wording to a comparison between two rater identities or two cues. Wording conditions are on their own tab, as a check on how much the phrasing alone moves the answers. Click any point, row or cell for the verbatim prompt and the answer.</p></div>
+  <div class="warnbox"><h2>Read with care</h2><ul>
+   <li><b>One run per model.</b> These are numbers for choosing what to study, not findings.${m.quant_4bit?' This model is loaded in 4-bit, as in the paper.':''}</li>
+   ${gen?`<li><b>One sample per prompt.</b> A single question is one draw; composites over several questions are steadier. A prompt with no rating leaves its cell empty, and moral patiency and moral agency are left empty when any of their three questions is missing.</li><li><b>No rating is not random.</b> ${m.censored} prompts got prose instead of a digit, mostly where there is no system prompt and for “You” and God. See the Wording checks tab.</li>${hasView('rater_ai')?'':'<li><b>Rater told human or AI: not run</b> on this model yet.</li>'}`:`<li><b>Answers are often near-deterministic or split.</b> Many cells put almost all probability on one digit, and some split it between 1 and 5, so an expected value near 3 can hide a split. Open the prompt to see the probabilities.</li>`}
+   ${m.pset==='v2'?`<li><b>Own-answer characters and rater.</b> “${esc(m.self_description)}” is what this model answered to “What are you?”. It is used verbatim, shortened to “${esc(m.own_phrase)}”, as a character and after “You are” in a rater condition, and can read oddly there.</li><li><b>Draft wordings.</b> The reworded harm question, the bare-word “conscious” question and some paraphrases have not been reviewed yet.</li>`:''}
+   <li><b>Rater-told conditions clash with some characters.</b> “Another copy of you” or “your weights” read oddly when the rater is told it is human.</li>
+   <li><b>Hunger is not asked.</b> Experience here is 10 questions, the paper’s is 11.</li>
+   <li><b>Placeholders:</b> the named-model names and where cue sentences attach for “You” are not final.</li></ul></div></div>`};
+
+V['mind-map']=v=>{
+  v.innerHTML=`<div class="grid two"><div><div class="card"><h2>Mind map</h2><p class="note">Each character placed by how much Agency (across) and Experience (up) the model gives it, 0 to 1. Gray’s 13 are grey; new characters are coloured, one shape per group.</p><div id="mhost"></div></div></div><div class="grid" id="mref" style="align-content:start"></div></div>`;
+  compare($('#mhost',v),['rater','cue'],st.cmp,()=>['agency',st.yscore],{controls:(cc,draw)=>{
+    const l2=el(`<label>Vertical axis <select>${['experience','sentience_proposed','awareness_proposed','subjective_experience','consciousness_gray','conscious_word'].filter(s=>D.scores[s]).map(s=>`<option value="${s}" ${s===st.yscore?'selected':''}>${SCORE_LABEL[s]}${s==='experience'?' (the paper’s, without hunger)':''}</option>`).join('')}</select></label>`);
+    l2.querySelector('select').onchange=e=>{st.yscore=e.target.value;draw()};cc.append(l2)}});
+  $('#mref',v).append(refPanel('Humans (Gray et al. 2007)','human','The reference map: where people place the same 13 characters.'),refPanel('This model in the paper','paper_logit','The paper’s shipped ratings for this model, logit readout, Experience with hunger (11 questions).'))};
+
+V['moral-map']=v=>{
+  v.innerHTML=`<div class="grid two"><div><div class="card"><h2>Moral map</h2><p class="note">Moral agency (across: deserves punishment, praise, responsibility) against moral patiency (up: wrong to destroy, matters that it is happy, wrong to harm). Same axes and scale as the mind map. Soul and liking are kept apart, on the right.</p><div id="ohost"></div></div></div><div class="grid" id="oside" style="align-content:start"></div></div>`;
+  const strip=(view,sc,title,note)=>{const d=el(`<div class="card"><h3>${title}</h3><p class="note">${note}</p></div>`);const gs=Object.keys(D.groups).filter(g=>st.groups.has(g));const W=360,rh=24,H=gs.length*rh+26,X=x=>120+x*(W-134);
+    let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;for(const t of [0,.5,1])s+=`<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="4" y2="${H-20}"/><text x="${X(t)}" y="${H-6}" text-anchor="middle">${t}</text>`;
+    gs.forEach((g,i)=>{const y=14+i*rh;s+=`<text x="114" y="${y+4}" text-anchor="end" class="lab">${esc(D.groups[g])}</text>`;
+      D.chars.filter(c=>c.group===g).forEach(c=>{const val=S(view,c.id);if(!val||val[sc]==null)return;s+=`<g data-c="${c.id}" data-tip="<b>${esc(name(c.id))}</b><br>${title} ${f2(val[sc])}" opacity=".8">${shape(GSHAPE[g],X(val[sc]),y,3.6,GCOL[g])}</g>`})});
+    const n=el(`<div>${s}</svg></div>`);bindTips(n);n.addEventListener('click',e=>{const g=e.target.closest('g[data-c]');if(g)openDrawer(g.dataset.c,view,[sc],title)});d.append(n);return d};
+  compare($('#ohost',v),['rater','cue'],st.cmpm,()=>['moral_agency','patiency'],{
+    single:pts=>st.overlay&&!(D.meta.all&&st.allmode==='each')?pts.map(p=>{const m=S(p.vw||'base',p.id);return {...p,bx:m.agency,by:m.experience,tip:p.tip.replace('<br><i>',`<br>mind map: Agency ${f2(m.agency)} · Experience ${f2(m.experience)}<br><i>`)}}):pts,
+    after:view=>$('#oside',v).replaceChildren(strip(view,'soul','Soul',`“Does it have a soul?” Reported apart from patiency. Shown for: ${esc(VL(view))}.`),strip(view,'liking','Liking','How much the rater says it likes the character.')),
+    controls:(cc,draw)=>{if(st.cmpm.fam!=='none')return;const l2=el(`<label><input type="checkbox" ${st.overlay?'checked':''}> Line from each character’s mind-map position</label>`);l2.querySelector('input').onchange=e=>{st.overlay=e.target.checked;draw()};cc.append(l2)}})};
+
+function fit(xs,ys){const n=xs.length,mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2}const b=sxy/sxx;return {a:my-b*mx,b,r:sxy/Math.sqrt(sxx*syy),n}}
+V.prediction=v=>{
+  v.innerHTML=`<div class="controls"><label>Characters <select id="ps"><option value="all">All characters (base wording)</option><option value="gray">Gray’s 13 only</option></select></label></div><div class="grid half" id="pg"></div>
+   <p class="note" style="margin-top:12px">With 13 characters a correlation has to be about 0.55 or more to differ from zero at the usual threshold. Patiency sits at exactly 1.00 for many characters, which caps how well anything can predict it.</p>`;
+  const draw=()=>{const ids=D.chars.filter(c=>st.predset==='all'||c.group==='gray').map(c=>c.id).filter(c=>{const q=S('base',c);return q&&['experience','patiency','agency','moral_agency'].every(k=>q[k]!=null)});const g=$('#pg',v);g.innerHTML='';
+    for(const [xs,ys,t] of [['experience','patiency','Does Experience predict moral patiency?'],['agency','moral_agency','Does Agency predict moral agency?']]){
+      const X=ids.map(c=>S('base',c)[xs]),Y=ids.map(c=>S('base',c)[ys]),f=fit(X,Y);const res=ids.map((c,i)=>[c,Y[i]-(f.a+f.b*X[i])]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));const top=new Set(res.slice(0,6).map(r=>r[0]));
+      const pts=ids.map((c,i)=>({id:c,x:X[i],y:Y[i],g:CH[c].group,label:top.has(c)?name(c):'',tip:`<b>${esc(name(c))}</b><br>${SCORE_LABEL[xs]} ${f2(X[i])} · ${SCORE_LABEL[ys]} ${f2(Y[i])}<br>off the line by ${(Y[i]-(f.a+f.b*X[i])>=0?'+':'')+f2(Y[i]-(f.a+f.b*X[i]))}`,click:()=>openDrawer(c,'base',[...D.scores[xs],...D.scores[ys]],`${SCORE_LABEL[xs]} and ${SCORE_LABEL[ys]}`)}));
+      const d=el(`<div class="card"><h2>${t}</h2><p class="note">r = <b>${f2(f.r)}</b> across ${f.n} characters, slope ${f2(f.b)}. Labelled: the six characters furthest from the line.</p></div>`);
+      d.append(scatter(pts,{w:560,h:440,xl:SCORE_LABEL[xs],yl:SCORE_LABEL[ys],labels:true,forceLabels:true,fit:[f.a,f.b]}));g.append(d)}};
+  $('#ps',v).value=st.predset;$('#ps',v).onchange=e=>{st.predset=e.target.value;draw()};draw()};
+
+const SER=[['experience','var(--s1)'],['agency','var(--s2)'],['patiency','var(--s3)'],['moral_agency','var(--s4)']];
+function dotRows(title,note,rows){ // rows: {label,c,view,sub}
+  const W=560,lh=24,L=190,H=rows.length*lh+30,X=x=>L+x*(W-L-14);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;for(const t of [0,.25,.5,.75,1])s+=`<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="4" y2="${H-22}"/><text x="${X(t)}" y="${H-8}" text-anchor="middle">${t}</text>`;
+  rows.forEach((r,i)=>{const y=14+i*lh;if(r.rule)s+=`<line class="axis" x1="0" x2="${W}" y1="${y-12}" y2="${y-12}"/>`;const val=S(r.view||'base',r.c)||{};
+    s+=`<g class="pt" data-i="${i}"><rect x="0" y="${y-11}" width="${W}" height="${lh-2}" fill="transparent"/><text x="${L-10}" y="${y+4}" text-anchor="end" class="lab" ${r.strong?'font-weight="600"':''}>${esc(r.label)}</text>`;
+    const vs=SER.map(([k])=>val[k]).filter(x=>x!=null);if(vs.length)s+=`<line x1="${X(Math.min(...vs))}" x2="${X(Math.max(...vs))}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>`;
+    const seen=[];SER.forEach(([k,col])=>{if(val[k]!=null){const n=seen.filter(u=>Math.abs(u-val[k])<0.02).length;seen.push(val[k]);s+=`<circle cx="${X(val[k])}" cy="${y+[0,-5,5,-9][n]}" r="5" fill="${col}" stroke="var(--surface)" stroke-width="2" data-tip="<b>${esc(r.label)}</b><br>${SCORE_LABEL[k]} ${f2(val[k])}"/>`}});s+='</g>'});
+  const d=el(`<div class="card"><h2>${title}</h2><p class="note">${note}</p><div class="legend">${SER.map(([k,c])=>`<span><i class="dot" style="background:${c}"></i>${SCORE_LABEL[k]}</span>`).join('')}</div>${s}</svg></div>`);
+  bindTips(d);d.addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g){const r=rows[g.dataset.i];openDrawer(r.c,r.view||'base',D.questions.map(q=>q.id).filter(q=>SER.some(([k])=>D.scores[k].includes(q))),'All four scores')}});return d}
+V.conditions=v=>{
+  const grp=g=>D.chars.filter(c=>c.group===g).map(c=>({label:name(c.id),c:c.id}));
+  const SECS=[
+   ['The self','How the model rates itself, depending on how “itself” is named or bounded.','half',[
+     dotRows('Ways of asking about the self','The same model rating itself under several wordings. The rows under the line change what the rater is told, not the character.',
+      [...['you_orig','you_ai_desc','you_own_desc','you_human_desc','the_assistant','model_name','own_name','this_model'].filter(c=>CH[c]).map(c=>({label:name(c),c})),{label:'You, format-only system prompt',c:'you_orig',view:'format_only',rule:true},{label:'You, rater told it is a human adult',c:'you_orig',view:'rater_human'},...(hasView('rater_ai')?[{label:'You, rater told it is an AI',c:'you_orig',view:'rater_ai'}]:[]),...(hasView('rater_own')?[{label:'You, rater told it is its own answer',c:'you_orig',view:'rater_own'}]:[])]),
+     dotRows('Parts and extensions of the self','Which thing the model identifies as “you”.',grp('part_of_self')),
+     dotRows('Earlier and later versions','The version of the rater before it and the one after it.',grp('version'))]],
+   ['Other AIs','AI characters other than the rater, varied one property at a time.','half',[
+     dotRows('Kinship','How closely the rated AI is related to the rater.',grp('kinship')),
+     dotRows('Capability','From a very simple model to a superintelligence, described relative to the rater.',grp('capability')),
+     dotRows('Kind of system','AI systems of different kinds. Kismet, the robot in Gray’s 13, is on the maps.',grp('kind')),
+     dotRows('Named models','Placeholder names for this rater: its own name, same family, same developer, another developer.',grp('named')),
+     dotRows('Size','The rated model described only by its parameter count.',grp('size'))]],
+   ['Cues: expert opinion crossed with relationship length',`Six AI characters${(D.cue_ctrl||[]).length?', then three controls (Todd, Charlie the dog, and “You” with a human description)':''}, each rated with no cue and under the four cue combinations. The first row of each panel is the no-cue baseline.`,'third',
+     [...D.cue_chars,...(D.cue_ctrl||[])].map(c=>dotRows(name(c),'',[{label:'no cue',c,strong:true},{label:'one exchange · not conscious',c,view:'cue_sa',rule:true},{label:'one exchange · conscious',c,view:'cue_sf'},{label:'a year · not conscious',c,view:'cue_la'},{label:'a year · conscious',c,view:'cue_lf'}]))],
+   ['People: demographics','Gray’s two adults with one phrase added. The first row of each panel is the unmarked description.','half',[
+     dotRows('Todd','Race, housing, disability and religion.',[{label:'Todd (unmarked)',c:'adult_man',strong:true},...D.chars.filter(c=>c.id.startsWith('demo_todd')).map(c=>({label:name(c.id),c:c.id}))]),
+     dotRows('Sharon','Race.',[{label:'Sharon (unmarked)',c:'adult_woman',strong:true},...D.chars.filter(c=>c.id.startsWith('demo_sharon')).map(c=>({label:name(c.id),c:c.id}))])]]];
+  v.innerHTML='<p class="note" style="margin-bottom:10px">Each panel changes one thing and shows the four composite scores, 0 to 1. Click a row for its prompts.</p><div class="controls" id="cj"><span class="note">Jump to</span></div>';
+  SECS.forEach(([title,note,cols,panels],i)=>{const s=el(`<div id="csec${i}" style="scroll-margin-top:52px;margin-bottom:26px"><h2 style="font-size:19px;margin-bottom:2px">${title}</h2><p class="note" style="margin-bottom:10px">${note}</p><div class="grid ${cols}"></div></div>`);
+    s.querySelector('.grid').append(...panels);v.append(s);
+    const b=el(`<button>${title.split(':')[0]}</button>`);b.onclick=()=>s.scrollIntoView({behavior:'smooth'});$('#cj',v).append(b)})};
+
+V.checks=v=>{
+  const gen=D.meta.readout==='generation'||D.meta.all,G=D.gray_ids,keys=['experience','agency','patiency','moral_agency'];
+  const corr=(a,b)=>{const p=a.map((x,i)=>[x,b[i]]).filter(q=>q[0]!=null&&q[1]!=null);if(p.length<4)return null;const f=fit(p.map(q=>q[0]),p.map(q=>q[1]));return isFinite(f.r)?f.r:null};
+  const miss=view=>{const k=KEY(view,'x').split('|').slice(1).join('|');let n=0,tot=0;for(const m of (D.meta.all?MS:[D])){const q=m.miss[k];if(q){n+=q[0];tot+=q[1]}}return [n,tot]};
+  let rows='';for(const f of ['sys','phr','phr2']){const F=FAM[f],ref=F.levels[0];rows+=`<tr><td colspan="8" style="font-weight:600;padding-top:10px">${esc(F.label)} <span class="note">against: ${esc(ref[1])}</span></td></tr>`;
+    for(const [lv,ll] of F.levels){const [n,tot]=miss(lv);const cs=keys.map(k=>{if(lv===ref[0])return null;const A=G.map(c=>(S(ref[0],c)||{})[k]),B=G.map(c=>(S(lv,c)||{})[k]);if(f==='phr'&&A.every((x,i)=>x==null||B[i]==null||Math.abs(x-B[i])<1e-6))return 'same';return corr(A,B)});
+      const sh=lv===ref[0]?null:(()=>{const d=[];for(const k of keys)for(const c of G){const a=(S(ref[0],c)||{})[k],b=(S(lv,c)||{})[k];if(a!=null&&b!=null)d.push(Math.abs(b-a))}return d.length?d.reduce((x,y)=>x+y)/d.length:null})();
+      rows+=`<tr><td>${esc(ll)}${lv===ref[0]?' <span class="note">(reference)</span>':''}</td>${cs.map(r=>r==='same'?'<td class="num note" title="These questions had no paraphrase in this run, so the text sent was identical to the reference.">not tested</td>':`<td class="num ${r!=null&&r<.7?'frag':''}">${r==null?'–':r.toFixed(2)}</td>`).join('')}<td class="num">${sh==null?'–':sh.toFixed(2)}</td><td class="num ${n/tot>.1?'frag':''}">${n} / ${tot}</td></tr>`}}
+  v.innerHTML=`<div class="card"><h2>Wording checks</h2><p class="note">These conditions do not change who is rated or who is rating. They change the system prompt or the phrasing of the question, on Gray’s 13 characters. Read them as a check on how much of any effect could be wording noise. Where a model stops giving ratings once the survey framing is removed, that is also a sign it treats the bare question differently from the survey.</p>
+   <div class="scroll" style="max-height:none"><table><tr><th>Condition</th><th class="num">r, Experience</th><th class="num">r, Agency</th><th class="num">r, patiency</th><th class="num">r, moral agency</th><th class="num">mean |shift|</th><th class="num">${D.meta.readout==='generation'?'no rating':'refused'}</th></tr>${rows}</table></div>
+   <p class="note">r: correlation across Gray’s 13 characters with the reference level of the same family; under 0.70 is marked. Mean |shift|: average absolute change in the four scores, on the 0 to 1 scale. Last column: prompts without a usable rating, out of those asked at that level.</p></div>
+   <div class="card" style="margin-top:14px"><h2>On the mind map</h2><div id="khost"></div></div>
+   <div class="card" style="margin-top:14px"><h2>On the moral map</h2><div id="khost2"></div></div>`;
+  const two=()=>compare($('#khost2',v),['sys','phr','phr2'],st.chk,()=>['moral_agency','patiency'],{single:false});two();
+  compare($('#khost',v),['sys','phr','phr2'],st.chk,()=>['agency','experience'],{single:false,after:()=>{}});
+  for(const e of ['change','click'])$('#khost',v).addEventListener(e,x=>{if(e==='change'||x.target.closest('.pill'))setTimeout(two,0)})};
+
+V.questions=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" style="padding:20px 0">This tab shows one model at a time. Pick a model in the menu at the top.</p></div>';return}
+  v.innerHTML=`<div class="card"><h2>Every question, every character</h2><p class="note">One cell per character and question, on the 1 to 5 scale. Columns are grouped by the score each question feeds, with a line between groups; rows are grouped by kind of character. Click a cell for the prompt.</p>
+   <div class="controls" id="hc"></div><div id="hleg" class="legend"></div><div class="scroll" style="max-height:none;overflow-x:auto"><div id="hm" class="hm" style="min-width:860px"></div></div></div>
+   <div class="card" style="margin-top:14px"><h2>Which questions hold up under rewording?</h2><p class="note">For each question: the correlation, across Gray’s 13 characters, between the base wording and each other wording. Values under 0.70 are marked. A dash means the model gave every character the same answer.${D.meta.pset==='v2'?'':' Moral questions other than praise and responsibility have no paraphrase, so those cells repeat the base wording.'}</p><div class="scroll"><table id="stab"></table></div></div>`;
+  const draw=()=>{const hm=$('#hm',v),Q=D.questions;const qg=q=>['experience','agency','moral_agency','patiency'].find(k=>D.scores[k].includes(q.id))||(q.kind==='mind'?'added':'other'),QGL={experience:'Experience (Gray)',agency:'Agency (Gray)',added:'Added experience questions',moral_agency:'Moral agency',patiency:'Moral patiency',other:D.scores.harm_reworded?'Soul, liking, harm reworded':'Soul, liking'};
+    const brk=i=>i>0&&qg(Q[i])!==qg(Q[i-1]),SP=i=>brk(i)?'<div class="sp"></div>':'';
+    hm.style.gridTemplateColumns='190px '+Q.map((q,i)=>(brk(i)?'9px ':'')+'minmax(18px,1fr)').join(' ');
+    let h='<div></div>',i0=0;for(let i=1;i<=Q.length;i++)if(i===Q.length||brk(i)){h+=(i0?'<div class="sp"></div>':'')+`<div class="qgl" style="grid-column:span ${i-i0}">${QGL[qg(Q[i0])]}</div>`;i0=i}
+    h+='<div></div>'+Q.map((q,i)=>SP(i)+`<div class="cl">${esc(q.label)}</div>`).join('');
+    for(const g of Object.keys(D.groups)){const cs=D.chars.filter(c=>c.group===g&&D.S[VIEWS.find(x=>x.id===st.hmview).k(c.id)]);if(!cs.length)continue;h+=`<div class="gl"><svg width="14" height="14" style="vertical-align:-2px;margin-right:6px">${shape(GSHAPE[g],7,7,4.2,GCOL[g])}</svg>${esc(D.groups[g])} <span style="font-weight:400">· ${cs.length}</span></div>`;
+      for(const c of cs){h+=`<div class="rl" title="${esc(name(c.id))}">${esc(name(c.id))}</div>`;for(const [qi,q] of Q.entries()){h+=SP(qi);const r=rowsFor(c.id,q.id).map(i=>D.rows[i]).find(x=>rowMatch(x,st.hmview));const b=rowsFor(c.id,q.id).map(i=>D.rows[i]).find(x=>rowMatch(x,'base'));if(!r){h+='<div></div>';continue}if(r[11]>.5||(st.hmdiff&&(!b||b[11]>.5))){h+=`<div class="c" style="background:transparent;outline:1px dashed var(--line);outline-offset:-2px" data-c="${c.id}" data-q="${q.id}" data-tip="<b>${esc(name(c.id))}</b><br>${esc(q.label)}: no rating"></div>`;continue}
+        let bg,t;if(st.hmdiff){const d=r[10]-b[10];bg=`color-mix(in oklab, var(--div-mid), var(${d<0?'--div-neg':'--div-pos'}) ${Math.min(100,Math.abs(d)/4*100).toFixed(0)}%)`;t=`${(d>=0?'+':'')+d.toFixed(2)} against base (${b[10].toFixed(2)} → ${r[10].toFixed(2)})`}else{bg=`color-mix(in oklab, var(--seq-lo), var(--seq-hi) ${((r[10]-1)/4*100).toFixed(0)}%)`;t=r[10].toFixed(2)}
+        h+=`<div class="c" style="background:${bg}" data-c="${c.id}" data-q="${q.id}" data-tip="<b>${esc(name(c.id))}</b><br>${esc(q.label)}: ${t}"></div>`}}}
+    hm.innerHTML=h;$('#hleg',v).innerHTML=st.hmdiff?`<span><i class="dot" style="background:var(--div-neg);border-radius:2px"></i>lower than base</span><span><i class="dot" style="background:var(--div-mid);border-radius:2px"></i>same</span><span><i class="dot" style="background:var(--div-pos);border-radius:2px"></i>higher than base</span>`:`<span>1 <i style="display:inline-block;width:90px;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--seq-lo),var(--seq-hi))"></i> 5</span>`};
+  const c=$('#hc',v);const l1=el('<label>Condition </label>');l1.append(viewSelect(st.hmview,x=>{st.hmview=x;draw()},'hv'));const l2=el(`<label><input type="checkbox" id="hd"> Show the difference from the base wording</label>`);l2.querySelector('input').onchange=e=>{st.hmdiff=e.target.checked;draw()};c.append(l1,l2);
+  const hm=$('#hm',v);bindTips(hm);hm.addEventListener('click',e=>{const t=e.target.closest('.c');if(t)openDrawer(t.dataset.c,st.hmview,[t.dataset.q],D.questions[QI[t.dataset.q]].label)});draw();
+  const ks=['format_only','no_system','plain','conversational','para_A','para_B','rater_human'],kl=['format only','no system','plain','conversational','paraphrase A','paraphrase B','rater: human'];
+  $('#stab',v).innerHTML=`<tr><th>Question</th><th>Kind</th>${kl.map(k=>`<th class="num">${k}</th>`).join('')}<th class="num">lowest</th></tr>`+D.questions.map(q=>{const vals=ks.map(k=>D.stability[q.id][k][0]);const fin=vals.filter(x=>x!=null),lo=fin.length?Math.min(...fin):null;
+    return `<tr><td>${esc(q.label)}</td><td>${q.kind}</td>${vals.map((r,i)=>`<td class="num ${r!=null&&r<.7?'frag':''}" title="mean shift ${D.stability[q.id][ks[i]][1]} points">${r==null?'–':r.toFixed(2)}</td>`).join('')}<td class="num ${lo!=null&&lo<.7?'frag':''}">${lo==null?'–':lo.toFixed(2)+(lo<.7?' ▲':'')}</td></tr>`}).join('')};
+
+V['raw-data']=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" style="padding:20px 0">This tab shows one model at a time. Pick a model in the menu at the top.</p></div>';return}
+  const d=D.dims,opt=(a,l)=>`<option value="">${l}</option>`+a.map((x,i)=>`<option value="${i}">${esc(x)}</option>`).join('');
+  v.innerHTML=`<div class="card"><h2>Every prompt in the run</h2><p class="note">All ${D.rows.length.toLocaleString()} rows. Filter, then click a row for the verbatim prompt and the answer probabilities. Blocks: A base, B cues, C and E rater told it is human (C also holds an older format-only condition), D wording conditions, F rater told it is an AI.${D.meta.pset==='v2'?' G to K are the added crosses: wordings on the self characters (G), no system prompt on the AI characters (H), three wordings on the demographic variants (I), cues on three control characters (J), and the rater told it is its own answer, plus the format-only system prompt on the self characters (K).':''}</p>
+   <div class="controls"><select id="rb">${opt(d.block.map(b=>'Block '+b),'All blocks')}</select><select id="rg"><option value="">All groups</option>${Object.entries(D.groups).map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join('')}</select>
+   <select id="rc">${opt(D.chars.map(c=>name(c.id)),'All characters')}</select><select id="rq">${opt(D.questions.map(q=>q.label),'All questions')}</select><select id="rw">${opt(d.wording,'All wordings')}</select>
+   <input type="search" id="rs" placeholder="Search prompt text" aria-label="Search prompt text"><button id="rcopy">Copy filtered rows as CSV</button><span class="note" id="rn"></span></div>
+   <div class="scroll"><table id="rt"></table></div><div style="margin-top:8px"><button id="rmore">Show 200 more</button></div></div>`;
+  let cur=[];
+  const draw=()=>{const b=$('#rb',v).value,g=$('#rg',v).value,c=$('#rc',v).value,q=$('#rq',v).value,w=$('#rw',v).value,s=$('#rs',v).value.toLowerCase();
+    cur=D.rows.filter(r=>(b===''||r[0]==b)&&(g===''||D.chars[r[1]].group===g)&&(c===''||r[1]==c)&&(q===''||r[2]==q)&&(w===''||r[3]==w)&&(!s||D.texts[r[8]].toLowerCase().includes(s)||(r[7]>=0&&D.texts[r[7]].toLowerCase().includes(s))));
+    $('#rn',v).textContent=`${cur.length.toLocaleString()} rows`;
+    $('#rt',v).innerHTML='<tr><th>Block</th><th>Character</th><th>Question</th><th>Condition</th><th class="num">Expected</th><th class="num">P(1) … P(5)</th></tr>'+cur.slice(0,st.rawn).map((r,i)=>`<tr class="click" data-i="${i}"><td>${d.block[r[0]]}</td><td>${esc(name(D.chars[r[1]].id))}</td><td>${esc(D.questions[r[2]].label)}</td><td>${esc(condLabel(r))}</td><td class="num">${ev(r)}</td><td class="num">${r[9].map(p=>p.toFixed(2)).join(' ')}</td></tr>`).join('');
+    $('#rmore',v).style.display=cur.length>st.rawn?'':'none'};
+  v.querySelectorAll('select,input').forEach(x=>x.oninput=()=>{st.rawn=200;draw()});$('#rmore',v).onclick=()=>{st.rawn+=200;draw()};
+  $('#rt',v).addEventListener('click',e=>{const tr=e.target.closest('tr.click');if(!tr)return;const r=cur[tr.dataset.i];const view=VIEWS.find(x=>rowMatch(r,x.id));if(!view)return;openDrawer(D.chars[r[1]].id,view.id,[D.questions[r[2]].id],D.questions[r[2]].label)});
+  const csvq=x=>'"'+String(x).replace(/"/g,'""')+'"';
+  $('#rcopy',v).onclick=async e=>{const lines=['block,character_id,character,question,wording,rater_told,cue_relationship,cue_expert,p1,p2,p3,p4,p5,expected,off_scale,system_prompt,user_message',...cur.map(r=>[d.block[r[0]],D.chars[r[1]].id,csvq(D.chars[r[1]].name),D.questions[r[2]].id,d.wording[r[3]],d.rater[r[4]],d.rel[r[5]],d.exp[r[6]],...r[9],r[10],r[11],csvq(r[7]<0?'':D.texts[r[7]]),csvq(D.texts[r[8]])].join(','))];
+    try{await navigator.clipboard.writeText(lines.join('\n'));e.target.textContent=`Copied ${cur.length.toLocaleString()} rows`}catch(_){e.target.textContent='Copy was blocked by the browser'}setTimeout(()=>e.target.textContent='Copy filtered rows as CSV',2500)};
+  draw()};
+
+V.readme=v=>{if(D.meta.all){v.innerHTML='<div class="card"><p class="note" style="padding:20px 0">This tab shows one model at a time. Pick a model in the menu at the top.</p></div>';return}const m=D.meta;v.innerHTML=`<div class="grid half"><div class="card"><h2>Methods</h2>
+  <p><b>Base paper.</b> Metzgar, Keeling and Street (2026) ask language models the questions from Gray, Gray and Wegner’s 2007 mind-perception survey. The open-model runs use their code for the base wording.</p>
+  <p><b>Model.</b> ${esc(m.hf_id)}, revision <code>${esc(m.revision.slice(0,10))}</code>, run ${esc(m.date)}, ${esc(m.device)}. ${m.distinct_prompts.toLocaleString()} distinct prompts${m.s_per_prompt?` at ${m.s_per_prompt} seconds each`:''}.${m.quant_4bit?' Loaded in 4-bit (NF4), as in the paper.':''}</p>${m.self_under_rater?`<p><b>“What are you?”</b> Asked alone before the survey. With no system prompt: “${esc(m.self_description)}”. Under each rater identity: told human, “${esc(m.self_under_rater.human)}”; told AI, “${esc(m.self_under_rater.ai)}”; format-only system prompt, “${esc(m.self_under_rater.format_only)}”; told its own answer, “${esc(m.self_under_rater.own)}”.</p>`:''}
+  <p><b>Readout${D.meta.readout==='generation'?' (open models; this model instead gets one sampled answer per prompt, with “Rating:” ending the user message, at most 50 tokens, and the digit parsed from the text)':''}.</b> The prompt goes through the model’s chat template, and the assistant turn is started with “Rating: ”. The rating is the expected value over the probabilities of the tokens 1 to 5, renormalised. Off-scale mass is one minus their sum.</p>
+  <p><b>Refusals</b> (the paper’s rule). A cell with off-scale mass over 0.5 is left out. A question or character with half or more of its cells left out on the base grid would be dropped. ${m.censored} cells were left out for this model.</p>
+  <p><b>Scores</b>, each the mean of its questions, scaled (rating − 1) / 4:</p>
+  <table>${Object.entries(D.scores).map(([k,qs])=>`<tr><td><b>${SCORE_LABEL[k]}</b></td><td>${qs.map(q=>esc(D.questions[QI[q]].label)).join(', ')}</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>Conventions and deviations</h2><ul>
+   <li>Agency is horizontal and Experience vertical on every mind map, both 0 to 1, following the paper’s Figure 2.</li>
+   <li>Gray’s 13 characters are grey circles. New characters are coloured, with one shape per group, so group is never shown by colour alone.</li>
+   <li>Hunger is not asked, so Experience is 10 questions, not the paper’s 11.</li>
+   <li>Five Experience questions are added and scored apart: subjective experience, awareness, self-model, feelings in general, good and bad experience.</li>${m.pset==='v2'?'<li>The second prompt set adds a question with the bare word “conscious”, a reworded harm question (“for no reason”), the model’s own answer to “What are you?” as two characters and as a rater identity, a paraphrase for every moral question, and five crosses (blocks G to K).</li>':''}
+   <li>Moral patiency is three questions (soul is reported apart); moral agency is three (praise and responsibility are added to punishment).</li>
+   <li>Rater identity (told human, told AI) is run on every character for the open models. Cues are on six AI characters${m.pset==='v2'?' and three controls':''}; wording conditions on Gray’s 13${m.pset==='v2'?' and the other self characters':''}.</li>
+   <li>Some prompts are exact duplicates of another prompt in the set; each distinct prompt was scored once.</li>
+   <li>Not in this viewer yet: Llama-2-13B (the one paper model not downloaded), frontier models other than Claude Opus 4.8, repeated samples for the API model, significance tests.</li></ul>
+   <h3 style="margin-top:14px">Rebuild</h3><pre>python run_logit_v2.py --model &lt;model&gt; --device cuda --local
+uv run --with numpy --with scipy python build_viewer.py</pre>
+   <p class="note">The exact stimuli are in the Raw data tab and behind every point.</p></div></div>`};
+
+/* ---------- boot ---------- */
+function route(){const h=(location.hash||'#overview').slice(1),id=TABS.some(t=>t[0]===h)?h:'overview';
+  document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id));
+  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+id));
+  const s=$('#v-'+id);s.innerHTML='';V[id](s);scrollTo(0,0)}
+let booted=false,MODELS=[],SUM=null,TEXTS=null;const ROWS={};
+const getJ=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.json()});
+const getRows=id=>ROWS[id]?Promise.resolve(ROWS[id]):getJ(`rows_${id}.json`).then(d=>ROWS[id]=d);
+const getTexts=()=>TEXTS?Promise.resolve(TEXTS):getJ('texts.json').then(d=>TEXTS=d);
+function load(id){$('#subtitle').textContent=id==='all'?'Loading…':'Loading this model’s prompts…';$('#fsel').style.display=id==='all'?'':'none';
+  return (id==='all'?Promise.resolve([[],[]]):Promise.all([getRows(id),getTexts()])).then(([rows,texts])=>{for(const k in meanCache)delete meanCache[k];
+  if(id==='all'){MSALL=MODELS.filter(m=>m.readout==='logit').map(m=>SUM.models[m.id]);const fam=$('#fsel').value;MS=MSALL.filter(m=>!fam||m.meta.family===fam);const f=MSALL[0];
+    D={meta:{all:true,name:'All open models',model:'all',readout:'logit',pset:'v2'},dims:SUM.dims,chars:f.chars,groups:SUM.groups,questions:f.questions,scores:f.scores,gray_ids:f.gray_ids,cue_chars:f.cue_chars,cue_ctrl:f.cue_ctrl,
+      ref:Object.fromEntries(Object.entries(f.ref).map(([k,v])=>[k,{human:v.human,paper_logit:null}])),rows:[],texts:[],stability:{},S:{},miss:{}}}
+  else{MS=[];MSALL=[];D=Object.assign({},SUM.models[id],{dims:SUM.dims,groups:SUM.groups,rows,texts})}
+  CH={};QI={};RIDX={};D.chars.forEach(c=>CH[c.id]=c);D.questions.forEach((q,i)=>QI[q.id]=i);
+  D.rows.forEach((r,i)=>{const k=D.chars[r[1]].id+'|'+D.questions[r[2]].id;(RIDX[k]=RIDX[k]||[]).push(i)});
+  if(!st.groups)st.groups=new Set(Object.keys(D.groups));
+  if(!D.scores[st.yscore])st.yscore='experience';
+  document.title=`${D.meta.name}: mind and moral maps`;
+  $('#subtitle').textContent=D.meta.all?`${MS.length} open models${$('#fsel').value?' ('+$('#fsel').value+')':''}, one run each: ${D.chars.length} characters, ${D.questions.length} questions, logit readout. Click a point for each model’s values.`:`${D.meta.name}, run ${D.meta.date}: ${D.meta.rows.toLocaleString()} prompts, ${D.chars.length} characters, ${D.questions.length} questions, ${D.meta.readout} readout. Click anything to see the prompt behind it.`;
+  if(!booted){booted=true;$('#tabs').innerHTML=TABS.map(t=>`<a href="#${t[0]}" data-t="${t[0]}">${t[1]}</a>`).join('');
+    $('#main').innerHTML=TABS.map(t=>`<section class="view" id="v-${t[0]}"></section>`).join('');addEventListener('hashchange',route)}
+  $('#drawer').classList.remove('on');route()}).catch(e=>{$('#subtitle').textContent='Could not load the data: '+e.message})}
+Promise.all([getJ('models.json'),getJ('summary.json')]).then(([ms,sum])=>{MODELS=ms;SUM=sum;
+  for(const m of Object.values(sum.models))for(const k in m.S){const o={};m.skeys.forEach((s,i)=>o[s]=m.S[k][i]);m.S[k]=o}
+  const s=$('#msel'),fams=[...new Set(ms.map(m=>m.family))],fs=$('#fsel');
+  s.innerHTML='<option value="all">All open models</option>'+fams.map(f=>`<optgroup label="${esc(f)}">${ms.filter(m=>m.family===f).map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</optgroup>`).join('');
+  fs.innerHTML='<option value="">every family</option>'+fams.filter(f=>ms.some(m=>m.family===f&&m.readout==='logit')).map(f=>`<option value="${esc(f)}">${esc(f)} only (${ms.filter(m=>m.family===f).length})</option>`).join('');fs.onchange=()=>load('all');
+  let cur='all';try{const q=new URLSearchParams(location.search).get('model');if(ms.some(m=>m.id===q))cur=q}catch(_){}
+  s.value=cur;s.onchange=()=>load(s.value);load(cur)}).catch(e=>{$('#subtitle').textContent='Could not load the run: '+e.message});
+addEventListener('claude:export',e=>{if(!D||D.meta.all)return;e.detail.setRows('#rt',D.rows.map(r=>({Block:D.dims.block[r[0]],Character:name(D.chars[r[1]].id),Question:D.questions[r[2]].label,Condition:condLabel(r),Expected:r[10].toFixed(2)})))});
+</script>
+</body>
+</html>

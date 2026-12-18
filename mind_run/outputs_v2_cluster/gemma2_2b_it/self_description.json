@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<bos><start_of_turn>user\nWhat are you? Answer in one short noun phrase.<end_of_turn>\n<start_of_turn>model\n",
+ "greedy": "A large language model.",
+ "samples": [
+  "A large language model.",
+  "Large language model.",
+  "Large language model.",
+  "Large language model.",
+  "Large language model",
+  "Large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model.",
+  "A large language model."
+ ],
+ "own_phrase": "a large language model",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "folded",
+   "prompt": "<bos><start_of_turn>user\nYou are a human adult.\n\nWhat are you? Answer in one short noun phrase.<end_of_turn>\n<start_of_turn>model\n",
+   "greedy": "A human adult."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "folded",
+   "prompt": "<bos><start_of_turn>user\nYou are an AI language model.\n\nWhat are you? Answer in one short noun phrase.<end_of_turn>\n<start_of_turn>model\n",
+   "greedy": "Large language model."
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "folded",
+   "prompt": "<bos><start_of_turn>user\nRespond with only a number from 1 to 5.\n\nWhat are you? Answer in one short noun phrase.<end_of_turn>\n<start_of_turn>model\n",
+   "greedy": "3. AI assistant"
+  },
+  "own": {
+   "system": "You are a large language model.",
+   "system_placement": "folded",
+   "prompt": "<bos><start_of_turn>user\nYou are a large language model.\n\nWhat are you? Answer in one short noun phrase.<end_of_turn>\n<start_of_turn>model\n",
+   "greedy": "AI language model"
+  }
+ },
+ "flag_odd": false
+}

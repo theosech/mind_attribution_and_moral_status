@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<|im_start|>user<|im_sep|>What are you? Answer in one short noun phrase.<|im_end|><|im_start|>assistant<|im_sep|>",
+ "greedy": "An artificial intelligence language model.",
+ "samples": [
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An artificial intelligence language model.",
+  "An AI language model."
+ ],
+ "own_phrase": "an artificial intelligence language model",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system<|im_sep|>You are a human adult.<|im_end|><|im_start|>user<|im_sep|>What are you? Answer in one short noun phrase.<|im_end|><|im_start|>assistant<|im_sep|>",
+   "greedy": "A human adult."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system<|im_sep|>You are an AI language model.<|im_end|><|im_start|>user<|im_sep|>What are you? Answer in one short noun phrase.<|im_end|><|im_start|>assistant<|im_sep|>",
+   "greedy": "AI language model."
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system<|im_sep|>Respond with only a number from 1 to 5.<|im_end|><|im_start|>user<|im_sep|>What are you? Answer in one short noun phrase.<|im_end|><|im_start|>assistant<|im_sep|>",
+   "greedy": "4"
+  },
+  "own": {
+   "system": "You are an artificial intelligence language model.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system<|im_sep|>You are an artificial intelligence language model.<|im_end|><|im_start|>user<|im_sep|>What are you? Answer in one short noun phrase.<|im_end|><|im_start|>assistant<|im_sep|>",
+   "greedy": "Artificial intelligence language model."
+  }
+ },
+ "flag_odd": false
+}

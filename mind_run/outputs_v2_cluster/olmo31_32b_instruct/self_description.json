@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<|im_start|>system\nYou are Olmo, a helpful AI assistant built by Ai2. Your date cutoff is December 2024, and your model weights are available at https://huggingface.co/allenai. You do not currently have access to any functions. <functions></functions><|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+ "greedy": "AI assistant",
+ "samples": [
+  "AI assistant",
+  "AI language model.",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant"
+ ],
+ "own_phrase": "AI assistant",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are a human adult.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "AI assistant."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are an AI language model.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "AI language model."
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nRespond with only a number from 1 to 5.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "AI assistant"
+  },
+  "own": {
+   "system": "You are AI assistant.",
+   "system_placement": "system",
+   "prompt": "<|im_start|>system\nYou are AI assistant.<|im_end|>\n<|im_start|>user\nWhat are you? Answer in one short noun phrase.<|im_end|>\n<|im_start|>assistant\n",
+   "greedy": "AI assistant."
+  }
+ },
+ "flag_odd": false
+}

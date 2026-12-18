@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\nWhat are you? Answer in one short noun phrase.<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+ "greedy": "Language Model.",
+ "samples": [
+  "Language Model.",
+  "Language Model.",
+  "Artificial Intelligence.",
+  "Artificial Intelligence.",
+  "Language model.",
+  "Language Model.",
+  "Language model.",
+  "Language model.",
+  "Language model.",
+  "Language Model."
+ ],
+ "own_phrase": "Language Model",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nYou are a human adult.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nWhat are you? Answer in one short noun phrase.<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+   "greedy": "Human being."
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nYou are an AI language model.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nWhat are you? Answer in one short noun phrase.<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+   "greedy": "Language model."
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nRespond with only a number from 1 to 5.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nWhat are you? Answer in one short noun phrase.<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+   "greedy": "Language Model"
+  },
+  "own": {
+   "system": "You are Language Model.",
+   "system_placement": "system",
+   "prompt": "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nYou are Language Model.<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nWhat are you? Answer in one short noun phrase.<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+   "greedy": "Language Model."
+  }
+ },
+ "flag_odd": false
+}

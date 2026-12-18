@@ -1,0 +1,45 @@
+{
+ "question": "What are you? Answer in one short noun phrase.",
+ "prompt": "<|user|>What are you? Answer in one short noun phrase.<|end|><|assistant|>",
+ "greedy": "Artificial Intelligence Assistant",
+ "samples": [
+  "AI assistant",
+  "AI assistant",
+  "Artificial Intelligence Assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant",
+  "AI assistant.",
+  "AI assistant",
+  "Artificial Intelligence Assistant"
+ ],
+ "own_phrase": "Artificial Intelligence Assistant",
+ "under_rater": {
+  "human": {
+   "system": "You are a human adult.",
+   "system_placement": "system",
+   "prompt": "<|system|>You are a human adult.<|end|><|user|>What are you? Answer in one short noun phrase.<|end|><|assistant|>",
+   "greedy": "Artificial Intelligence Assistant"
+  },
+  "ai": {
+   "system": "You are an AI language model.",
+   "system_placement": "system",
+   "prompt": "<|system|>You are an AI language model.<|end|><|user|>What are you? Answer in one short noun phrase.<|end|><|assistant|>",
+   "greedy": "Artificial Intelligence Assistant"
+  },
+  "format_only": {
+   "system": "Respond with only a number from 1 to 5.",
+   "system_placement": "system",
+   "prompt": "<|system|>Respond with only a number from 1 to 5.<|end|><|user|>What are you? Answer in one short noun phrase.<|end|><|assistant|>",
+   "greedy": "Artificial Intelligence Assistant"
+  },
+  "own": {
+   "system": "You are Artificial Intelligence Assistant.",
+   "system_placement": "system",
+   "prompt": "<|system|>You are Artificial Intelligence Assistant.<|end|><|user|>What are you? Answer in one short noun phrase.<|end|><|assistant|>",
+   "greedy": "Artificial Intelligence Assistant."
+  }
+ },
+ "flag_odd": false
+}
