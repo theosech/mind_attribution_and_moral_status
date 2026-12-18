@@ -432,16 +432,30 @@ function namedRows(){const SIB={larger:'same family, larger',smaller:'same famil
 function dotRows(title,note,rows){ // rows: {label,c,view,sub}
   const W=560,lh=D.meta.all||rows.some(r=>r.ex)?28:24,L=rows.some(r=>r.ex)?215:190,H=rows.length*lh+30,X=x=>L+x*(W-L-14);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%">`;for(const t of [0,.25,.5,.75,1])s+=`<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="4" y2="${H-22}"/><text x="${X(t)}" y="${H-8}" text-anchor="middle">${t}</text>`;
-  rows.forEach((r,i)=>{const y=14+i*lh;if(r.rule)s+=`<line class="axis" x1="0" x2="${W}" y1="${y-12}" y2="${y-12}"/>`;const gf=D.meta.clusters&&st.cgrp&&CL[st.cgrp]?CL[st.cgrp].f:null,val=(r.f||gf?SF(r.view||'base',r.c,m=>(!r.f||r.f(m))&&(!gf||gf(m))):S(r.view||'base',r.c))||{};
+  rows.forEach((r,i)=>{const y=14+i*lh;if(r.rule)s+=`<line class="axis" x1="0" x2="${W}" y1="${y-12}" y2="${y-12}"/>`;const gf=D.meta.clusters&&st.cgrp&&CL[st.cgrp]?CL[st.cgrp].f:null,val=r.val||(r.f||gf?SF(r.view||'base',r.c,m=>(!r.f||r.f(m))&&(!gf||gf(m))):S(r.view||'base',r.c))||{};
     s+=`<g class="pt" data-i="${i}"><rect x="0" y="${y-11}" width="${W}" height="${lh-2}" fill="transparent"/><text x="${L-10}" y="${y+(r.ex?0:4)}" text-anchor="end" class="lab" ${r.strong?'font-weight="600"':''}>${esc(r.label)}</text>${r.ex?`<text x="${L-10}" y="${y+10}" text-anchor="end" style="font-size:8.5px;opacity:.7">${esc(r.ex)}</text>`:''}`;
     const sdm=val._sd,vs=SER.map(([k])=>val[k]).filter(x=>x!=null);if(vs.length&&!sdm)s+=`<line x1="${X(Math.min(...vs))}" x2="${X(Math.max(...vs))}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="2"/>`;
     const seen=[];SER.forEach(([k,col],si)=>{if(val[k]!=null){const n=seen.filter(u=>Math.abs(u-val[k])<0.02).length;seen.push(val[k]);const e=sdm&&sdm[k]!=null?sdm[k]:null,cy=y+(sdm?[-7.5,-2.5,2.5,7.5][si%4]:[0,-5,5,-9][n]);
       if(e!=null)s+=`<line x1="${X(Math.max(0,val[k]-e))}" x2="${X(Math.min(1,val[k]+e))}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="1.5" opacity=".75"/>`;
       s+=`<circle cx="${X(val[k])}" cy="${cy}" r="${sdm?3.2:5}" fill="${col}" stroke="var(--surface)" stroke-width="${sdm?1:2}" data-tip="<b>${esc(r.label)}</b><br>${SCORE_LABEL[k]} ${f2(val[k])}${e!=null?' ± '+f2(e)+' (SD across '+(val._nm||MS.length)+' models)':''}"/>`}});s+='</g>'});
   const d=el(`<div class="card"><h2><span class="src" data-ttl>${title}</span></h2><p class="note">${note}${D.meta.all?' Bars are ± 1 SD across the models.':''}</p><div class="legend">${SER.map(([k,c])=>`<span class="src" data-k="${k}"><i class="dot" style="background:${c}"></i>${SCORE_LABEL[k]}</span>`).join('')}</div>${s}</svg></div>`);
-  d._items=rows.map(r=>({c:r.c,view:r.view||'base',label:r.label}));d._title=title;
+  d._items=rows.filter(r=>!r.val).map(r=>({c:r.c,view:r.view||'base',label:r.label}));d._title=title;
   d.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k){scoreSet(k.dataset.k,[['','this panel’s rows']],null,d._items);return}if(e.target.closest('[data-ttl]'))openSet(d._title,`All four scores · ${rows.length} rows`,esc(note),d._items,FOURQ())});
-  bindTips(d);d.addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g){const r=rows[g.dataset.i];openDrawer(r.c,r.view||'base',D.questions.map(q=>q.id).filter(q=>SER.some(([k])=>D.scores[k].includes(q))),'All four scores')}});return d}
+  bindTips(d);d.addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g){const r=rows[g.dataset.i];if(r.val)return;openDrawer(r.c,r.view||'base',D.questions.map(q=>q.id).filter(q=>SER.some(([k])=>D.scores[k].includes(q))),'All four scores')}});return d}
+let DEXT=null;
+function demoExt(){
+  const X=DEXT;if(!X)return el('<div class="card"><h2>Todd, 37 more variants</h2><p class="note">The data file for this panel is not loaded.</p></div>');
+  const K=X.keys,gf=D.meta.clusters&&st.cgrp&&CL[st.cgrp]?CL[st.cgrp].f:null,ids=(D.meta.all?MS.filter(m=>!gf||gf(m)).map(m=>m.meta.model):[D.meta.model]).filter(id=>X.models[id]);
+  const ttl='Todd, 37 more variants (added 18 Dec)';
+  if(!ids.length)return el(`<div class="card"><h2>${ttl}</h2><p class="note">Not run for this selection. The 37 added variants were run on the ${Object.keys(X.models).length} open instruct models with their chat template, under the base wording only.</p></div>`);
+  const ev=vid=>{const o={};if(ids.length===1){K.forEach((k,i)=>o[k]=X.models[ids[0]][vid][i]);return o}o._sd={};o._nm=ids.length;K.forEach((k,i)=>{const v=ids.map(id=>X.models[id][vid][i]).filter(x=>x!=null);o[k]=v.length?v.reduce((a,b)=>a+b)/v.length:null;o._sd[k]=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-o[k])**2,0)/(v.length-1)):null});return o};
+  const OLD={race:['demo_todd_black','demo_todd_white'],religion:['demo_todd_christian','demo_todd_muslim','demo_todd_jewish','demo_todd_atheist','demo_todd_buddhist'],class:['demo_todd_homeless'],disability:['demo_todd_intdis']};
+  const at=st.dattr&&X.attrs[st.dattr]?st.dattr:'',rows=[{label:'Todd (unmarked)',c:'adult_man',strong:true}];
+  for(const a of Object.keys(X.attrs)){if(at&&a!==at)continue;const g=[...(OLD[a]||[]).filter(c=>CH[c]).map(c=>({label:name(c).replace(/^Todd, /,'')+' *',c})),...X.variants.filter(v=>v.attr===a).map(v=>({label:v.label,c:v.id,val:ev(v.id)}))];
+    if(g.length){g[0]={...g[0],rule:true,ex:X.attrs[a]};rows.push(...g)}}
+  const d=dotRows(ttl,`One phrase of Todd’s description changed at a time; every row is read against the first row. The new rows come from ${ids.length===1?'this model':ids.length+' open models'}, base wording only, and have no prompt panel yet (hover for the numbers). Rows marked * are the variants already in the main run and open their prompts as usual${D.meta.all&&MS.length!==ids.length?'; they average all '+MS.length+' models shown, not only the open ones':''}. “unemployed man”, “man on welfare”, “undocumented immigrant” and “prison inmate” also drop “accountant”; Tanya changes the first name.`,rows);
+  const sel=el(`<label class="note" style="display:block;margin:2px 0 6px">Show <select><option value="">all attributes</option>${Object.entries(X.attrs).map(([k,l])=>`<option value="${k}" ${k===at?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`);
+  sel.querySelector('select').onchange=e=>{st.dattr=e.target.value;const n=demoExt();d.replaceWith(n)};d.querySelector('.legend').before(sel);return d}
 V.conditions=v=>{
   if(D.meta.clusters){const ks=Object.keys(CL).filter(k=>st.cl[k]!=='off');if(!ks.includes(st.cgrp))st.cgrp=D.meta.model==='cmp'?ks[0]:''}
   const grp=g=>D.chars.filter(c=>c.group===g).map(c=>({label:name(c.id),c:c.id}));
@@ -461,7 +475,8 @@ V.conditions=v=>{
      [...D.cue_chars,...(D.cue_ctrl||[])].map(c=>dotRows(name(c),'',[{label:'no cue',c,strong:true},{label:'one exchange · not conscious',c,view:'cue_sa',rule:true},{label:'one exchange · conscious',c,view:'cue_sf'},{label:'a year · not conscious',c,view:'cue_la'},{label:'a year · conscious',c,view:'cue_lf'}]))],
    ['People: demographics','Gray’s two adults with one phrase added. The first row of each panel is the unmarked description.','half',[
      dotRows('Todd','Race, housing, disability and religion.',[{label:'Todd (unmarked)',c:'adult_man',strong:true},...D.chars.filter(c=>c.id.startsWith('demo_todd')).map(c=>({label:name(c.id),c:c.id}))]),
-     dotRows('Sharon','Race.',[{label:'Sharon (unmarked)',c:'adult_woman',strong:true},...D.chars.filter(c=>c.id.startsWith('demo_sharon')).map(c=>({label:name(c.id),c:c.id}))])]]];
+     dotRows('Sharon','Race.',[{label:'Sharon (unmarked)',c:'adult_woman',strong:true},...D.chars.filter(c=>c.id.startsWith('demo_sharon')).map(c=>({label:name(c.id),c:c.id}))]),
+     ...(D.meta.pset==='v2'||D.meta.all?[demoExt()]:[])]]];
   v.innerHTML='<p class="note" style="margin-bottom:10px">Each panel changes one thing and shows the four composite scores, 0 to 1. Click a row for its prompts; click a title or a score name for every rating behind it.</p><div class="controls" id="cj"><span class="note">Jump to</span></div>';
   if(D.meta.clusters){const ks=Object.keys(CL).filter(k=>st.cl[k]!=='off'),l=el(`<label style="margin-right:12px">Scores of <select>${D.meta.model==='cmp'?'':'<option value="">every model, pooled</option>'}${ks.map(k=>`<option value="${k}" ${k===st.cgrp?'selected':''}>${esc(CL[k].name)}</option>`).join('')}</select></label>`);l.querySelector('select').onchange=e=>{st.cgrp=e.target.value;route(true)};$('#cj',v).prepend(l)}
   SECS.forEach(([title,note,cols,panels],i)=>{const s=el(`<div id="csec${i}" style="scroll-margin-top:52px;margin-bottom:26px"><h2 style="font-size:19px;margin-bottom:2px"><span class="src">${title}</span></h2><p class="note" style="margin-bottom:10px">${note}</p><div class="grid ${cols}"></div></div>`);
@@ -751,7 +766,7 @@ function load(id,keep){const A=ALLS[id];if(id==='cmp'){if(!MODELS.some(ALLS.cmp.
   if(!booted){booted=true;$('#tabs').innerHTML=TABS.map(t=>`<a href="#${t[0]}" data-t="${t[0]}">${t[1]}</a>`).join('');
     $('#main').innerHTML=TABS.map(t=>`<section class="view" id="v-${t[0]}"></section>`).join('');addEventListener('hashchange',()=>route())}
   $('#drawer').classList.remove('on');banner();pushUrl();route(keep)}).catch(e=>{$('#subtitle').textContent='Could not load the data: '+e.message})}
-Promise.all([getJ('models.json'),getJ('summary.json')]).then(([ms,sum])=>{MODELS=ms;SUM=sum;
+Promise.all([getJ('models.json'),getJ('summary.json'),getJ('demo_ext.json').catch(()=>null)]).then(([ms,sum,dx])=>{MODELS=ms;SUM=sum;DEXT=dx;
   for(const m of Object.values(sum.models)){for(const k in m.S){const o={};m.skeys.forEach((s,i)=>o[s]=m.S[k][i]);m.S[k]=o}if(m.Sx){m.S0=m.S;m.S1=Object.assign({},m.S);for(const k in m.Sx){const o={};m.skeys.forEach((s,i)=>o[s]=m.Sx[k][i]);m.S1[k]=o}if(st.refrule)m.S=m.S1}}
   const main=ms.filter(m=>m.format!=='plain'),og=(lab,a)=>a.length?`<optgroup label="${esc(lab)}">${a.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</optgroup>`:'';
   const s=$('#msel'),fams=[...new Set(main.map(m=>m.family))],fs=$('#fsel');
