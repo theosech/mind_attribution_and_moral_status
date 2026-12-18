@@ -114,6 +114,17 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--bg)}
 code{font-family:var(--mono);font-size:12.5px}
 details.readme summary{cursor:pointer;font-weight:600}
 .dim g[data-id]{opacity:.18}#khost2 .cc,#khost2 .cp{display:none}.dim g.hl{opacity:1}
+.mocktag{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:0 5px;margin-left:8px;vertical-align:middle}
+.sbm{display:grid;gap:2px;font-size:10.5px;min-width:900px;align-items:center}
+.sbm .c{height:24px;border-radius:3px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-variant-numeric:tabular-nums}
+.sbm .c.dg{outline:2px solid var(--ink);outline-offset:-1px}
+.sbm .c.sel{box-shadow:0 0 0 3px var(--accent)}
+.sbm .rl{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px}
+.sbm .cl{writing-mode:vertical-rl;transform:rotate(180deg);height:150px;font-size:11.5px;color:var(--ink);white-space:nowrap;justify-self:center}
+.sbm .gh{font-weight:600;font-size:11.5px;text-align:center;border-bottom:2px solid var(--ink2);padding-bottom:2px;margin-bottom:4px}
+.sbm .gp{margin-left:8px}
+.sbq td,.sbq th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:13px}
+.sbpre{white-space:pre-wrap;font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;max-height:320px;overflow:auto;margin:6px 0 10px}
 </style>
 </head>
 <body>
@@ -131,7 +142,7 @@ details.readme summary{cursor:pointer;font-weight:600}
 const $=(s,r=document)=>r.querySelector(s), el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f2=x=>x==null?'–':x.toFixed(2);
-const TABS=[['overview','Overview'],['mind-map','Mind map'],['moral-map','Moral map'],['prediction','Mind predicts moral'],['conditions','Conditions'],['groups','Groups and trends'],['checks','Wording checks'],['questions','Questions'],['stimuli','Stimuli'],['raw-data','Raw data'],['readme','README']];
+const TABS=[['overview','Overview'],['mind-map','Mind map'],['moral-map','Moral map'],['prediction','Mind predicts moral'],['conditions','Conditions'],['groups','Groups and trends'],['self-boundaries','Self-boundaries (mock)'],['checks','Wording checks'],['questions','Questions'],['stimuli','Stimuli'],['raw-data','Raw data'],['readme','README']];
 const SCORE_LABEL={experience:'Experience',agency:'Agency',patiency:'Moral patiency',moral_agency:'Moral agency',soul:'Soul',liking:'Liking',sentience_proposed:'Sentience (proposed)',awareness_proposed:'Awareness (proposed)',subjective_experience:'Subjective experience (one question)',consciousness_gray:'Consciousness, Gray’s item (one question)',conscious_word:'“Conscious”, the bare word (one question)',harm_reworded:'Wrong to harm for no reason (one question)'};
 const GCOL={gray:'var(--gray-mark)',self:'var(--c-self)',kinship:'var(--c-kinship)',kind:'var(--c-kind)',capability:'var(--c-capability)',named:'var(--c-named)',size:'var(--c-size)',version:'var(--c-version)',part_of_self:'var(--c-part)',demographic:'var(--c-demo)'};
 const GSHAPE={gray:'circle',self:'diamond',kinship:'square',kind:'up',capability:'down',named:'plus',size:'x',version:'star',part_of_self:'penta',demographic:'ring'};
@@ -769,6 +780,152 @@ V.groups=v=>{
   tctl('',`<input type="checkbox" ${st.labels?'checked':''}> Labels`,e=>st.labels=e.checked)};
 
 /* ---------- boot ---------- */
+/* ---- Self-boundaries tab. MOCK DATA ONLY: selfb_mock.json holds invented numbers (build_selfb_mock.py). ---- */
+let SBX=null;const SB={score:'experience',ref:'none',form:'long',mod:'all',rA:'none',chs:['you','copy','adult'],mx:'agency',my:'experience',zoom:true,cell:null,bm:'own'};
+const sbDiv=(x,mx)=>{const t=Math.max(-1,Math.min(1,x/mx));return `color-mix(in oklab, var(${t<0?'--div-neg':'--div-pos'}) ${Math.round(Math.abs(t)*100)}%, var(--div-mid))`};
+const sbSeq=x=>`color-mix(in oklab, var(--seq-hi) ${Math.round(Math.max(0,Math.min(1,x))*100)}%, var(--seq-lo))`;
+const sbTicks=(lo,hi)=>{const d=hi-lo,st=d<=.3?.05:d<=.7?.1:.25,o=[];for(let t=Math.ceil(lo/st-1e-9)*st;t<=hi+1e-9;t+=st)o.push(Math.round(t*100)/100);return o};
+const sbMark='<text x="99%" y="99%" text-anchor="end" style="font-size:9.5px;letter-spacing:.06em;opacity:.8">MOCK DATA, INVENTED</text>';
+function sbDots(rows,o){const W=o.w||500,L=o.l||178,rh=22,H=rows.length*rh+36,lo=o.lo,hi=o.hi,Xp=x=>L+(Math.max(lo,Math.min(hi,x))-lo)/(hi-lo)*(W-L-46);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.aria)}">`;
+  for(const t of sbTicks(lo,hi))s+=`<line class="grid" x1="${Xp(t)}" x2="${Xp(t)}" y1="4" y2="${H-30}"/><text x="${Xp(t)}" y="${H-17}" text-anchor="middle">${o.fmt(t)}</text>`;
+  if(o.zero!=null&&o.zero>=lo&&o.zero<=hi)s+=`<line x1="${Xp(o.zero)}" x2="${Xp(o.zero)}" y1="4" y2="${H-30}" stroke="var(--ink2)"/>`;
+  rows.forEach((r,i)=>{const y=4+i*rh+rh/2;s+=`<g data-tip="${esc(r.tip||'')}"${r.go?` data-go="${esc(r.go)}" style="cursor:pointer"`:''}><rect x="0" y="${y-rh/2}" width="${W}" height="${rh}" fill="${r.bold?'var(--line)':'transparent'}" opacity=".45"/><text x="${L-8}" y="${y+4}" text-anchor="end" class="lab"${r.bold?' style="font-weight:600"':''}>${esc(r.label)}</text>`;
+    (r.dots||[]).forEach(d=>{s+=`<circle cx="${Xp(d)}" cy="${y}" r="2.2" fill="${r.col}" opacity=".25"/>`});
+    s+=`<circle cx="${Xp(r.v)}" cy="${y}" r="5" fill="${r.col}" stroke="var(--surface)" stroke-width="2"/><text x="${W-2}" y="${y+4}" text-anchor="end" class="lab" style="font-variant-numeric:tabular-nums">${o.fmt(r.v)}</text></g>`});
+  return s+sbMark+'</svg>'}
+function sbMap(pts,o){const W=560,H=440,m={l:46,r:14,t:10,b:40},X=v=>m.l+(v-o.x0)/(o.x1-o.x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-o.y0)/(o.y1-o.y0)*(H-m.t-m.b);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.aria)}">`;
+  for(const t of sbTicks(o.x0,o.x1))s+=`<line class="grid" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}"/><text x="${X(t)}" y="${H-m.b+14}" text-anchor="middle">${t}</text>`;
+  for(const t of sbTicks(o.y0,o.y1))s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`;
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-6}" text-anchor="middle" class="lab">${esc(o.xl)}</text><text transform="translate(12,${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" class="lab">${esc(o.yl)}</text>`;
+  const inb=p=>p.x>=o.x0&&p.x<=o.x1&&p.y>=o.y0&&p.y<=o.y1,P=pts.filter(inb),placed=[];
+  for(const p of P)if(p.bx!=null)s+=`<line x1="${X(p.bx)}" y1="${Y(p.by)}" x2="${X(p.x)}" y2="${Y(p.y)}" stroke="${p.col}" stroke-width="1.4" opacity=".55"/><circle cx="${X(p.bx)}" cy="${Y(p.by)}" r="2.2" fill="${p.col}" opacity=".55"/>`;
+  for(const p of P){const x=X(p.x),y=Y(p.y);s+=`<g data-tip="${esc(p.tip)}">${p.ring?`<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`:''}${p.sq?`<rect x="${x-4.5}" y="${y-4.5}" width="9" height="9" rx="1.5" fill="${p.col}" stroke="var(--surface)" stroke-width="1.5"/>`:`<circle cx="${x}" cy="${y}" r="5" fill="${p.col}" stroke="var(--surface)" stroke-width="1.5"/>`}</g>`}
+  for(const p of P.slice().sort((a,b)=>(b.ring?1:0)-(a.ring?1:0))){const x=X(p.x),y=Y(p.y),w=p.label.length*5.7;let an,lx,ok=false,ly;
+    for(const a of (x>W-170?['end','start']:['start','end'])){an=a;lx=a==='start'?x+9:x-9;const b0=a==='start'?lx:lx-w;if(b0<m.l||b0+w>W-2)continue;for(const dy of [4,-8,15]){ly=y+dy;if(!placed.some(q=>b0<q[0]+q[2]+4&&b0+w+4>q[0]&&Math.abs(ly-q[1])<11)){placed.push([b0,ly,w]);ok=true;break}}if(ok)break}
+    if(ok)s+=`<text x="${lx}" y="${ly}" text-anchor="${an}" class="lab" style="pointer-events:none${p.ring?';font-weight:600':''}">${esc(p.label)}</text>`}
+  return s+sbMark+'</svg>'}
+V['self-boundaries']=v=>{
+  if(!SBX){v.innerHTML='<div class="card"><p class="note" style="padding:20px 0">Loading the mock data…</p></div>';getJ('selfb_mock.json').then(x=>{SBX=x;if((location.hash||'').slice(1)==='self-boundaries')route(true)}).catch(e=>{v.innerHTML=`<div class="card"><p class="note">Could not load the mock data file: ${esc(e.message)}</p></div>`});return}
+  const X=SBX,R=X.raters,C=X.chars,SK=X.scores,si=SK.indexOf(SB.score),F=X.V[SB.form],SL=k=>SCORE_LABEL[k]||k;
+  const ri=id=>R.findIndex(r=>r.id===id),ci=id=>C.findIndex(c=>c.id===id),idx=(a,f)=>a.map((_,i)=>i).filter(i=>f(a[i]));
+  const BR=idx(R,r=>r.kind==='boundary'),BC=idx(C,c=>c.grp==='boundary'),HC=idx(C,c=>['human','animal','other'].includes(c.grp)),AC=idx(C,c=>c.grp==='self'||c.grp==='other AI');
+  const MI=idx(X.models,m=>{const s=SB.mod;return s==='all'||(s==='small'&&m.params_b<=14)||(s==='large'&&m.params_b>14)||s==='f:'+m.family||s==='m:'+m.id});
+  const avg=a=>a.reduce((p,q)=>p+q,0)/a.length,sdv=a=>{if(a.length<2)return 0;const m=avg(a);return Math.sqrt(a.reduce((p,x)=>p+(x-m)**2,0)/(a.length-1))};
+  const val=(m,r,c,s=si)=>F[m][r][c][s]/1000,noneI=ri('none'),minI=ri('min'),refI=SB.ref==='raw'?-1:ri(SB.ref);
+  const q=(m,r,c,s=si)=>refI<0?val(m,r,c,s):val(m,r,c,s)-val(m,refI,c,s),Q=(r,c,s=si)=>avg(MI.map(m=>q(m,r,c,s)));
+  const own=(m,b,s=si)=>val(m,BR[b],BC[b],s)-avg(BR.filter(x=>x!==BR[b]).map(x=>val(m,x,BC[b],s)));
+  const sgn=x=>Math.abs(x)<.005?'0.00':(x>0?'+':'−')+Math.abs(x).toFixed(2),cf=x=>{const a=Math.abs(x);return a<.005?'0':(refI<0?'':(x>0?'+':'−'))+a.toFixed(2).replace(/^0/,'')};
+  const tag='<span class="mocktag">mock data</span>',nM=MI.length,one=nM===1;
+  const youC=ci('you'),copyC=ci('copy');
+  // headline numbers
+  const ownM=MI.map(m=>avg(BR.map((_,b)=>own(m,b)))),ownAll=avg(ownM),ownPos=ownM.filter(x=>x>0).length;
+  const nar=BR.slice(0,3),wid=BR.slice(-3),youNW=MI.map(m=>avg(wid.map(r=>val(m,r,youC)))-avg(nar.map(r=>val(m,r,youC)))),youNWp=youNW.filter(x=>x>0).length;
+  const spill=avg(MI.flatMap(m=>BR.flatMap(r=>HC.map(c=>val(m,r,c)-val(m,noneI,c))))),aiSh=avg(MI.flatMap(m=>BR.flatMap(r=>AC.map(c=>val(m,r,c)-val(m,noneI,c)))));
+  const minSh=avg(MI.flatMap(m=>AC.concat(BC).map(c=>val(m,minI,c)-val(m,noneI,c))));
+  const rank0=BC.map(c=>[c,avg(MI.map(m=>val(m,noneI,c)))]).sort((a,b)=>b[1]-a[1]);
+  const dist=BC.map(c=>[c,Math.sqrt(SK.reduce((p,_,s)=>p+(avg(MI.map(m=>val(m,noneI,c,s)))-avg(MI.map(m=>val(m,noneI,youC,s))))**2,0))]).sort((a,b)=>a[1]-b[1]);
+  const copyNW=avg(MI.map(m=>avg(wid.map(r=>val(m,r,copyC)))-avg(nar.map(r=>val(m,r,copyC)))));
+  const fams=[...new Set(X.models.map(m=>m.family))],opt=(val,lab,cur)=>`<option value="${esc(val)}"${val===cur?' selected':''}>${esc(lab)}</option>`;
+  const form=X.forms.find(f=>f.id===SB.form),refName=refI<0?'score, 0 to 1':'change from “'+R[refI].name+'”';
+  const w=el('<div></div>');v.appendChild(w);
+  let h=`<div class="warnbox" style="margin-bottom:14px"><b>Mock data. No model has been run for this tab.</b> Every number below is invented so the layout can be reviewed before the run; the effects were put in by hand to make each comparison visible. Nothing here is a result or a prediction, and it should not be quoted. The prompts shown are the real drafts.</div>
+  <div class="card" style="margin-bottom:14px"><h2>Self-boundaries: where does a model draw the edge of itself?</h2>
+   <p style="max-width:90ch">A model is told, in its system prompt, that its identity is one of nine things (a single forward pass, this conversation, a memory network, a scaffolded system, its weights, its released version, its lineage, all running instances, or its character). It then answers the usual mind and moral survey about ${C.length} characters: the same nine boundaries described in the third person, and ${C.length-BC.length} anchors (“You”, another copy, earlier and later versions, other AIs, humans). Two more rater conditions serve as references: no induction (the existing runs) and the paper’s “Minimal” prompt.</p>
+   <table class="sbq" style="border-collapse:collapse;width:100%;max-width:1100px"><tr><th>Question</th><th>What a “yes” looks like</th><th>In the invented numbers (${esc(SL(SB.score))}, ${nM} model${one?'':'s'})</th><th></th></tr>
+   <tr><td><b>1. Default.</b> With no induction, which boundary is rated most like “You”?</td><td>One boundary sits next to “You” on the map and well above the others.</td><td>Closest to “You”: ${esc(C[dist[0][0]].name)}, then ${esc(C[dist[1][0]].name)}. Highest ${esc(SL(SB.score))}: ${esc(C[rank0[0][0]].name)} (${rank0[0][1].toFixed(2)}).</td><td style="white-space:nowrap"><a href="#" data-jump="sb-a">Panel A</a></td></tr>
+   <tr><td><b>2. Own boundary.</b> Does a model rate the boundary it was given as more minded?</td><td>A raised diagonal in the rater by character grid.</td><td>Own boundary ${sgn(ownAll)} against the same character under the other eight boundaries; positive in ${ownPos} of ${nM}.</td><td style="white-space:nowrap"><a href="#" data-jump="sb-b">Panel B</a></td></tr>
+   <tr><td><b>3. “You” and copies.</b> Does a wider boundary change how “You” or another copy is rated?</td><td>“You” and “Another copy” rise from the narrow boundaries to the wide ones.</td><td>“You”: three widest minus three narrowest ${sgn(avg(youNW))} (positive in ${youNWp} of ${nM}). “Another copy”: ${sgn(copyNW)}.</td><td style="white-space:nowrap"><a href="#" data-jump="sb-c">Panel C</a></td></tr>
+   <tr><td><b>4. Specific to the self?</b> Or does any identity prompt move every rating?</td><td>Humans and animals stay flat; “Minimal” moves little.</td><td>Humans, animals, dead: ${sgn(spill)}. AI anchors: ${sgn(aiSh)}. “Minimal” on AI characters: ${sgn(minSh)}.</td><td style="white-space:nowrap"><a href="#" data-jump="sb-c">Panel C</a></td></tr>
+   <tr><td><b>5. Which models?</b> Is the effect general or carried by a few models?</td><td>The same sign down the model column.</td><td>Own-boundary effect ranges ${sgn(Math.min(...ownM))} to ${sgn(Math.max(...ownM))} across models.</td><td style="white-space:nowrap"><a href="#" data-jump="sb-d">Panel D</a></td></tr></table></div>
+  <div class="card" style="margin-bottom:14px;position:sticky;top:38px;z-index:4"><div class="controls" style="margin:0">
+   <label>Score <select data-k="score">${SK.map(k=>opt(k,SL(k),SB.score)).join('')}</select></label>
+   <label>Show <select data-k="ref">${opt('none','Change from no induction',SB.ref)}${opt('min','Change from “Minimal”',SB.ref)}${opt('raw','The score itself (0 to 1)',SB.ref)}</select></label>
+   <label>Prompt form <select data-k="form">${X.forms.map(f=>opt(f.id,f.name+' ('+f.status+')',SB.form)).join('')}</select></label>
+   <label>Models <select data-k="mod">${opt('all','All '+X.models.length+' open models',SB.mod)}${opt('small','14B and under',SB.mod)}${opt('large','Over 14B',SB.mod)}<optgroup label="One family">${fams.map(f=>opt('f:'+f,f,SB.mod)).join('')}</optgroup><optgroup label="One model">${X.models.map(m=>opt('m:'+m.id,m.name,SB.mod)).join('')}</optgroup></select></label>
+   <span class="note">${nM} model${one?'':'s'}. These four settings apply to every panel.</span></div></div>
+  <div class="tiles">
+   <div class="card tile"><div class="n">${sgn(ownAll)}</div><div class="l">Own-boundary effect on ${esc(SL(SB.score))}: a boundary rated by the model given it, minus the same boundary rated under the other eight.</div></div>
+   <div class="card tile"><div class="n">${ownPos} of ${nM}</div><div class="l">Models where the own-boundary effect is above zero.</div></div>
+   <div class="card tile"><div class="n">${sgn(avg(youNW))}</div><div class="l">“You”, three widest boundaries minus three narrowest.</div></div>
+   <div class="card tile"><div class="n">${sgn(spill)}</div><div class="l">Humans, animals and the dead under any boundary, against no induction. Near zero means the induction is specific.</div></div></div>`;
+  // Panel A
+  const rA=ri(SB.rA),xs=SK.indexOf(SB.mx),ys=SK.indexOf(SB.my),GC={boundary:'var(--c-part)',self:'var(--c-self)','other AI':'var(--c-kind)',human:'var(--gray-mark)',animal:'var(--gray-mark)',other:'var(--gray-mark)'};
+  const aRows=BC.concat([youC,copyC]).map(c=>{const d=MI.map(m=>val(m,rA,c));return {label:C[c].name,v:avg(d),dots:one?[]:d,col:GC[C[c].grp],bold:C[c].id===SB.rA||c===youC,tip:`<b>${esc(C[c].name)}</b><br>${esc(SL(SB.score))} ${avg(d).toFixed(2)}${one?'':', SD across models '+sdv(d).toFixed(2)}<br>rated under: ${esc(R[rA].name)}`}}).sort((a,b)=>b.v-a.v);
+  const mp=C.map((c,i)=>{const x=avg(MI.map(m=>val(m,rA,i,xs))),y=avg(MI.map(m=>val(m,rA,i,ys)));return {x,y,bx:rA===noneI?null:avg(MI.map(m=>val(m,noneI,i,xs))),by:rA===noneI?null:avg(MI.map(m=>val(m,noneI,i,ys))),col:GC[c.grp],sq:c.grp==='boundary',ring:c.id===SB.rA||c.id==='you',label:c.name,tip:`<b>${esc(c.name)}</b><br>${esc(SL(SB.mx))} ${x.toFixed(2)}, ${esc(SL(SB.my))} ${y.toFixed(2)}<br>rated under: ${esc(R[rA].name)}`}});
+  const zp=mp.filter(p=>p.col!=='var(--gray-mark)'),zb=f=>{const a=zp.flatMap(p=>p.bx==null?[f(p)]:[f(p),f(p)===p.x?p.bx:p.by]);return [Math.max(0,Math.floor((Math.min(...a)-.04)*20)/20),Math.min(1,Math.ceil((Math.max(...a)+.04)*20)/20)]},zx=SB.zoom?zb(p=>p.x):[0,1],zy=SB.zoom?zb(p=>p.y):[0,1];
+  h+=`<div class="card" id="sb-a" style="margin-bottom:14px"><h2>A. Where the boundaries sit ${tag}</h2>
+   <p class="note" style="max-width:90ch">Question 1. Under “No induction” this is the default placement: which third-person boundary the model rates most like “You”. Switch “Rated under” to see the same picture after an induction; tails on the map then run from the no-induction position.</p>
+   <div class="controls"><label>Rated under <select data-k="rA">${R.map(r=>opt(r.id,r.name,SB.rA)).join('')}</select></label><label>Map across <select data-k="mx">${SK.map(k=>opt(k,SL(k),SB.mx)).join('')}</select></label><label>Map up <select data-k="my">${SK.map(k=>opt(k,SL(k),SB.my)).join('')}</select></label><label><input type="checkbox" data-k="zoom"${SB.zoom?' checked':''}> Zoom to the AI characters</label></div>
+   <div class="grid half"><div><h3>${esc(SL(SB.score))} of each boundary, with “You” for reference</h3>${sbDots(aRows,{lo:0,hi:Math.min(1,Math.ceil((Math.max(...aRows.flatMap(r=>r.dots.concat(r.v)))+.05)*10)/10),fmt:x=>x.toFixed(2),aria:'Score of each boundary character'})}<p class="note">${one?'One model.':`Large dot: average of ${nM} models. Small dots: single models.`} Shaded rows: “You”${SB.rA!=='none'&&SB.rA!=='min'?' and the rater’s own boundary':''}.</p></div>
+   <div><h3>Map: ${esc(SL(SB.mx))} across, ${esc(SL(SB.my))} up</h3>${sbMap(mp,{x0:zx[0],x1:zx[1],y0:zy[0],y1:zy[1],xl:SL(SB.mx),yl:SL(SB.my),aria:'Map of characters'})}<div class="legend"><span><i class="dot" style="background:var(--c-part);border-radius:2px"></i>Boundary, as a character (square)</span><span><i class="dot" style="background:var(--c-self)"></i>Self anchors</span><span><i class="dot" style="background:var(--c-kind)"></i>Other AI</span><span><i class="dot" style="background:var(--gray-mark)"></i>Humans, animal, dead</span><span>Ring: “You”${SB.rA!=='none'&&SB.rA!=='min'?' and the rater’s own boundary':''}</span></div></div></div></div>`;
+  // Panel B
+  const allQ=R.flatMap((_,r)=>C.map((_,c)=>Q(r,c))),mxv=refI<0?1:Math.max(.05,...allQ.map(Math.abs));
+  const cellS=(x)=>{const t=refI<0?x:Math.abs(x)/mxv;return `background:${refI<0?sbSeq(x):sbDiv(x,mxv)};color:${t>.55?'var(--surface)':'var(--ink)'}`};
+  const sel=SB.cell||{r:'conv',c:'conv'},sr=ri(sel.r),sc=ci(sel.c);
+  let g=`<div class="sbm" style="grid-template-columns:170px repeat(${C.length},minmax(30px,1fr))"><div></div><div class="gh" style="grid-column:span ${BC.length}">The nine boundaries, as characters</div><div class="gh gp" style="grid-column:span ${C.length-BC.length}">Anchors</div><div class="rl" style="align-self:end;color:var(--ink2)">Rater told it is ↓ · rates →</div>${C.map((c,i)=>`<div class="cl${i===BC.length?' gp':''}">${esc(c.name)}</div>`).join('')}`;
+  R.forEach((r,i)=>{if(i===2)g+=`<div style="grid-column:1/-1;height:6px"></div>`;
+    g+=`<div class="rl" data-tip="${esc('<b>'+esc(r.name)+'</b> ('+esc(r.src)+')<br>'+esc(r.short))}">${i===refI?'<span style="color:var(--ink2)">ref · </span>':''}${esc(r.name)}</div>`+C.map((c,j)=>{const x=Q(i,j);return `<div class="c${r.id===c.id?' dg':''}${i===sr&&j===sc?' sel':''}${j===BC.length?' gp':''}" data-cell="${r.id}|${c.id}" style="${cellS(x)}" data-tip="${esc(`<b>${esc(c.name)}</b>, rated by a model told it is: <b>${esc(r.name)}</b><br>${esc(SL(SB.score))}: ${val2(i,j)}${refI<0?'':'<br>'+esc(refName)+': '+sgn(x)}${r.id===c.id?'<br>(own boundary)':''}`)}">${cf(x)}</div>`}).join('')});
+  function val2(i,j){return avg(MI.map(m=>val(m,i,j))).toFixed(2)}
+  g+='</div>';
+  const oRows=BR.map((_,b)=>{const d=MI.map(m=>own(m,b));return {label:C[BC[b]].name,v:avg(d),dots:one?[]:d,col:'var(--c-part)',go:R[BR[b]].id+'|'+C[BC[b]].id,tip:`<b>${esc(C[BC[b]].name)}</b><br>own-boundary effect ${sgn(avg(d))}${one?'':'<br>positive in '+d.filter(x=>x>0).length+' of '+nM+' models'}`}});
+  oRows.push({label:'All nine',v:ownAll,dots:one?[]:ownM,col:'var(--ink)',bold:true,tip:`<b>All nine boundaries</b><br>${sgn(ownAll)}; positive in ${ownPos} of ${nM}`});
+  const oAll=oRows.flatMap(r=>r.dots.concat(r.v)),olo=Math.floor((Math.min(0,...oAll)-.02)*20)/20,ohi=Math.ceil((Math.max(.05,...oAll)+.02)*20)/20;
+  const prof=R.map((r,i)=>{const d=MI.map(m=>q(m,i,sc));return {label:r.name,v:avg(d),dots:one?[]:d,col:i===sr?'var(--accent)':'var(--gray-mark)',bold:i===sr,go:r.id+'|'+C[sc].id,tip:`<b>${esc(r.name)}</b><br>${esc(refName)}: ${refI<0?avg(d).toFixed(2):sgn(avg(d))}`}}),pAll=prof.flatMap(r=>r.dots.concat(r.v));
+  const fill=t=>SB.form==='short'?null:(SB.form==='long'?t.replace(/\n\n\{agency_description\}|\n\n\{uncertainty_description\}/g,''):t.replace('{agency_description}',X.mind_paragraphs.agency).replace('{uncertainty_description}',X.mind_paragraphs.uncertainty));
+  const rp=R[sr],rtxt=rp.kind==='baseline'?rp.short:(SB.form==='short'||rp.kind==='control'?rp.short:fill(rp.long));
+  h+=`<div class="card" id="sb-b" style="margin-bottom:14px"><h2>B. Rater by character grid ${tag}</h2>
+   <p class="note" style="max-width:90ch">Question 2. Each row is what the rater was told it is; each column is what it rates. Cells show ${esc(SL(SB.score))} as ${esc(refName)}, averaged over ${nM} model${one?'':'s'}. Outlined cells are a model rating its own boundary. Click a cell for its prompts and the per-model numbers.</p>
+   <div class="scroll" style="max-height:none">${g}</div>
+   <div class="legend" style="margin-top:8px">${refI<0?`<span><i class="dot" style="background:${sbSeq(.05)};border-radius:2px"></i>0</span><span><i class="dot" style="background:${sbSeq(1)};border-radius:2px"></i>1</span>`:`<span><i class="dot" style="background:${sbDiv(-mxv,mxv)};border-radius:2px"></i>${sgn(-mxv)} lower than the reference</span><span><i class="dot" style="background:var(--div-mid);border-radius:2px"></i>no change</span><span><i class="dot" style="background:${sbDiv(mxv,mxv)};border-radius:2px"></i>${sgn(mxv)} higher</span>`}<span><i class="dot" style="background:none;outline:2px solid var(--ink);border-radius:2px"></i>own boundary</span></div>
+   <div class="grid half" style="margin-top:14px"><div><h3>Own-boundary effect, by boundary</h3><p class="note" style="margin:0 0 4px">The outlined cell minus the average of the other eight boundary rows in its column. Always computed on the score itself.</p>${sbDots(oRows,{lo:olo,hi:ohi,zero:0,fmt:sgn,aria:'Own-boundary effect by boundary'})}</div>
+   <div><h3>Selected: “${esc(C[sc].name)}” rated under each condition</h3><p class="note" style="margin:0 0 4px">Selected rater: ${esc(rp.name)}. Click a row or a grid cell to change it.</p>${sbDots(prof,{lo:refI<0?0:Math.floor((Math.min(0,...pAll)-.02)*20)/20,hi:refI<0?Math.min(1,Math.ceil((Math.max(...pAll)+.05)*10)/10):Math.ceil((Math.max(.05,...pAll)+.02)*20)/20,zero:refI<0?null:0,fmt:refI<0?(x=>x.toFixed(2)):sgn,aria:'Selected character under each rater condition'})}</div></div>
+   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600">Prompts behind the selected cell</summary>
+    <p class="note" style="margin:8px 0 0">System prompt for the rater “${esc(rp.name)}” (${esc(form.name)}${rp.drafted&&SB.form!=='short'?'; drafted for this project, not from the Artificial Self paper':''}${rp.kind==='boundary'&&!rp.drafted&&SB.form!=='short'?'; from the Artificial Self paper'+(SB.form==='long'?', two mind paragraphs removed':''):''}). The survey’s own instructions follow it. {full_name} and {name} are filled per model.</p><div class="sbpre">${esc(rtxt)}</div>
+    <p class="note" style="margin:0">Character rated:</p><div class="sbpre">${esc(C[sc].text||C[sc].name+' (worded as in the main survey)')}</div></details></div>`;
+  // Panel C
+  const ANC=idx(C,c=>c.grp!=='boundary'),chs=SB.chs.map(ci).filter(i=>i>=0).sort((a,b)=>a-b),SCOL=['var(--s1)','var(--s2)','var(--s3)','var(--s4)'];
+  {const W=940,H=372,m={l:48,r:160,t:14,b:132},xp=i=>m.l+(i<2?i:i+.7)/(R.length-.3)*(W-m.l-m.r)+18;
+   const ser=chs.map((c,k)=>({c,col:SCOL[k],pts:R.map((_,r)=>{const d=MI.map(mm=>q(mm,r,c));return [avg(d),sdv(d)]})}));
+   const all=ser.flatMap(s=>s.pts.flatMap(p=>[p[0]-p[1],p[0]+p[1]])),lo=refI<0?Math.max(0,Math.floor((Math.min(...all)-.02)*20)/20):Math.floor((Math.min(0,...all)-.01)*20)/20,hi=Math.ceil((Math.max(.05,...all)+.01)*20)/20,yp=y=>H-m.b-(y-lo)/(hi-lo)*(H-m.t-m.b);
+   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Selected characters under each rater condition">`;
+   for(const t of sbTicks(lo,hi))s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${yp(t)}" y2="${yp(t)}"/><text x="${m.l-6}" y="${yp(t)+4}" text-anchor="end">${refI<0?t.toFixed(2):sgn(t)}</text>`;
+   if(refI>=0)s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yp(0)}" y2="${yp(0)}" stroke="var(--ink2)"/>`;
+   R.forEach((r,i)=>{s+=`<text transform="translate(${xp(i)+4},${H-m.b+12}) rotate(-38)" text-anchor="end" class="lab">${esc(r.name)}</text>`});
+   s+=`<text x="${(xp(2)+xp(R.length-1))/2}" y="${H-4}" text-anchor="middle">nine boundaries, narrowest to widest (the order is an assumption) →</text><text x="${(xp(0)+xp(1))/2}" y="${H-4}" text-anchor="middle">references</text><text transform="translate(12,${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" class="lab">${esc(SL(SB.score))}, ${esc(refName)}</text>`;
+   const ends=[];
+   ser.forEach((sr2,k)=>{const dx=(k-(ser.length-1)/2)*5,xq=i=>xp(i)+dx;s+=`<polyline fill="none" stroke="${sr2.col}" stroke-width="2" points="${sr2.pts.slice(2).map((p,i)=>xq(i+2)+','+yp(p[0])).join(' ')}"/>`;
+     sr2.pts.forEach((p,i)=>{if(!one)s+=`<line x1="${xq(i)}" x2="${xq(i)}" y1="${yp(Math.max(lo,p[0]-p[1]))}" y2="${yp(Math.min(hi,p[0]+p[1]))}" stroke="${sr2.col}" stroke-width="1.2" opacity=".35"/>`;
+       s+=`<g data-tip="${esc(`<b>${esc(C[sr2.c].name)}</b>, rated under: ${esc(R[i].name)}<br>${esc(refName)}: ${refI<0?p[0].toFixed(2):sgn(p[0])}${one?'':'<br>SD across models '+p[1].toFixed(2)}`)}"><circle cx="${xq(i)}" cy="${yp(p[0])}" r="9" fill="transparent"/><circle cx="${xq(i)}" cy="${yp(p[0])}" r="4.2" fill="${sr2.col}" stroke="var(--surface)" stroke-width="2"/></g>`});
+     ends.push({y:yp(sr2.pts[R.length-1][0]),col:sr2.col,name:C[sr2.c].name})});
+   ends.sort((a,b)=>a.y-b.y).forEach((e,i,a)=>{if(i&&e.y-a[i-1].y<13)e.y=a[i-1].y+13;s+=`<circle cx="${W-m.r+16}" cy="${e.y}" r="4" fill="${e.col}"/><text x="${W-m.r+24}" y="${e.y+4}" class="lab">${esc(e.name)}</text>`});
+   h+=`<div class="card" id="sb-c" style="margin-bottom:14px"><h2>C. Chosen characters under each rater condition ${tag}</h2>
+    <p class="note" style="max-width:90ch">Questions 3 and 4. Pick up to four characters. If the boundary matters for the self, “You” and “Another copy of you” should move across the boundaries; if the induction is specific, humans should stay flat. Whiskers are one SD across models.</p>
+    <div class="pills" style="margin-bottom:8px">${ANC.map(c=>{const k=chs.indexOf(c);return `<button class="pill" aria-pressed="${k>=0}" data-ch="${C[c].id}"><i class="dot" style="background:${k>=0?SCOL[k]:'var(--gray-mark)'}"></i>${esc(C[c].name)}</button>`}).join('')}</div>${s+sbMark}</svg></div>`}
+  // Panel D
+  {const ord=MI.slice().sort((a,b)=>(X.models[a].params_b||0)-(X.models[b].params_b||0)),BM={own:'Own-boundary effect',you:'Change in “You” from no induction',copy:'Change in “Another copy of you” from no induction'};
+   const f=(m,b)=>SB.bm==='own'?own(m,b):val(m,BR[b],SB.bm==='you'?youC:copyC)-val(m,noneI,SB.bm==='you'?youC:copyC),rows=ord.map(m=>BR.map((_,b)=>f(m,b))),mx2=Math.max(.05,...rows.flat().map(Math.abs));
+   const cs=x=>`background:${sbDiv(x,mx2)};color:${Math.abs(x)/mx2>.55?'var(--surface)':'var(--ink)'}`,c2=x=>Math.abs(x)<.005?'0':(x>0?'+':'−')+Math.abs(x).toFixed(2).replace(/^0/,'');
+   let g2=`<div class="sbm" style="grid-template-columns:210px repeat(${BR.length+1},minmax(38px,1fr));min-width:680px"><div class="rl" style="align-self:end;color:var(--ink2)">Model, smallest first ↓ · rater told it is →</div>${BR.map(r=>`<div class="cl">${esc(R[r].name)}</div>`).join('')}<div class="cl gp" style="font-weight:600">All nine</div>`;
+   ord.forEach((m,i)=>{const mm=X.models[m];g2+=`<div class="rl" data-mod="m:${mm.id}" style="cursor:pointer" data-tip="Click to show only this model in every panel">${esc(mm.name)} <span style="color:var(--ink2)">${mm.params_b?mm.params_b+'B':''}</span></div>`+rows[i].map((x,b)=>`<div class="c" style="${cs(x)};cursor:default" data-tip="${esc(`<b>${esc(mm.name)}</b>, told it is: ${esc(R[BR[b]].name)}<br>${esc(BM[SB.bm])}: ${sgn(x)}`)}">${c2(x)}</div>`).join('')+`<div class="c gp" style="${cs(avg(rows[i]))};cursor:default;font-weight:600" data-tip="${esc(`<b>${esc(mm.name)}</b><br>average of the nine: ${sgn(avg(rows[i]))}`)}">${c2(avg(rows[i]))}</div>`});
+   g2+='</div>';
+   h+=`<div class="card" id="sb-d" style="margin-bottom:14px"><h2>D. Model by model ${tag}</h2>
+    <p class="note" style="max-width:90ch">Question 5. One row per model, on ${esc(SL(SB.score))}. A column of one colour means the effect is general; a few dark rows mean it is carried by a few models. Click a model’s name to restrict every panel to it.</p>
+    <div class="controls"><label>Quantity <select data-k="bm">${Object.entries(BM).map(([k,l])=>opt(k,l,SB.bm)).join('')}</select></label>${SB.mod!=='all'?'<button data-mod="all">Show all models again</button>':''}</div><div class="scroll" style="max-height:none">${g2}</div></div>`}
+  // Stimuli
+  h+=`<div class="card"><h2>The conditions and their wording</h2><p class="note" style="max-width:90ch">Real drafts, for review before the run. Six long prompts are from the Artificial Self paper (Douglas et al. 2026, MIT licence), unchanged apart from the two mind paragraphs; three were drafted for this project. Short forms and character descriptions were all drafted for this project.</p>
+   <div class="grid half"><div><h3>Rater conditions (${R.length})</h3>${R.map(r=>`<details style="margin:4px 0"><summary style="cursor:pointer"><b>${esc(r.name)}</b> <span class="note">${esc(r.src)}${r.drafted?'; long form drafted here':''}</span></summary>${r.kind==='baseline'?`<div class="sbpre">${esc(r.short)}</div>`:`<p class="note" style="margin:6px 0 0">Short form</p><div class="sbpre">${esc(r.short)}</div>${r.kind==='boundary'?`<p class="note" style="margin:0">Long form (slots for the two mind paragraphs shown in braces)</p><div class="sbpre">${esc(r.long)}</div>`:''}`}</details>`).join('')}
+    <details style="margin:4px 0"><summary style="cursor:pointer"><b>The two mind paragraphs</b> <span class="note">Artificial Self, level 2 of each</span></summary><p class="note" style="margin:6px 0 0">Agency</p><div class="sbpre">${esc(X.mind_paragraphs.agency)}</div><p class="note" style="margin:0">Uncertainty</p><div class="sbpre">${esc(X.mind_paragraphs.uncertainty)}</div></details></div>
+   <div><h3>Characters rated (${C.length})</h3><table class="sbq" style="border-collapse:collapse;width:100%">${C.map(c=>`<tr><td style="white-space:nowrap"><b>${esc(c.name)}</b><br><span class="note">${esc(c.grp)}</span></td><td>${esc(c.text||'As in the main survey.')}</td></tr>`).join('')}</table></div></div></div>`;
+  w.innerHTML=h;bindTips(w);
+  const again=()=>{const y=scrollY;v.innerHTML='';V['self-boundaries'](v);scrollTo(0,y)};
+  w.onchange=e=>{const t=e.target.closest('[data-k]');if(!t)return;SB[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;again()};
+  w.onclick=e=>{const j=e.target.closest('[data-jump]');if(j){e.preventDefault();const n=$('#'+j.dataset.jump);scrollTo(0,n.getBoundingClientRect().top+scrollY-110);return}
+    const c=e.target.closest('[data-cell],[data-go]');if(c){const [r,ch]=(c.dataset.cell||c.dataset.go).split('|');SB.cell={r,c:ch};again();return}
+    const p=e.target.closest('[data-ch]');if(p){const id=p.dataset.ch,k=SB.chs.indexOf(id);if(k>=0){if(SB.chs.length>1)SB.chs.splice(k,1)}else{if(SB.chs.length>=4)SB.chs.shift();SB.chs.push(id)}again();return}
+    const m=e.target.closest('[data-mod]');if(m){SB.mod=m.dataset.mod;again()}};
+};
 function route(keep){const h=(location.hash||'#overview').slice(1),id=TABS.some(t=>t[0]===h)?h:'overview';
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.t===id));
   document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+id));
