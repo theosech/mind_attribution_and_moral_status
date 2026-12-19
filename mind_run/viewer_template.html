@@ -1203,7 +1203,7 @@ Promise.all([getJ('models.json'),getJ('summary.json'),getJ('demo_ext.json').catc
   fs.innerHTML='<option value="">every family</option>'+fams.filter(f=>main.some(m=>m.family===f&&m.readout==='logit')).map(f=>`<option value="${esc(f)}">${esc(f)} only (${main.filter(m=>m.family===f).length})</option>`).join('');fs.onchange=()=>load('all');
   $('#clsel').onchange=e=>{const k=e.target.dataset.cl;if(!k)return;if(e.target.value==='off'&&Object.keys(CL).every(x=>x===k||st.cl[x]==='off')){e.target.value=st.cl[k];return}st.cl[k]=e.target.value;load($('#msel').value,true)};
   usePreset('post');
-  let cur='all';try{const P=new URLSearchParams(location.search),q=P.get('model'),g=P.get('groups');if(g)readGrp(g);if(ms.some(m=>m.id===q)||ALLS[q])cur=q}catch(_){}
+  let cur=ALLS.all_models?'all_models':'all';try{const P=new URLSearchParams(location.search),q=P.get('model'),g=P.get('groups');if(g)readGrp(g);if(ms.some(m=>m.id===q)||ALLS[q])cur=q}catch(_){}
   s.value=cur;s.onchange=()=>load(s.value);load(cur)}).catch(e=>{$('#subtitle').textContent='Could not load the run: '+e.message});
 addEventListener('claude:export',e=>{if(!D||D.meta.all)return;e.detail.setRows('#rt',D.rows.map(r=>({Block:D.dims.block[r[0]],Character:name(D.chars[r[1]].id),Question:D.questions[r[2]].label,Condition:condLabel(r),Expected:r[10].toFixed(2)})))});
 </script>
